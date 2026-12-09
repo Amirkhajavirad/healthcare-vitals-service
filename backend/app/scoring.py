@@ -8,6 +8,7 @@ data and for tests). Trade-off: a patient nobody has measured for days is still
 scored from their last readings, so the API returns `as_of` for the UI to show.
 """
 
+import math
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -48,6 +49,30 @@ class ScoreResult:
     complete: bool  # False => some vitals were missing/stale, so the total may UNDERestimate risk
     as_of: datetime | None
     components: list[ComponentScore]
+
+
+@dataclass(frozen=True)
+class BandInterval:
+    """One scoring band as a half-open interval [lower, upper). None = no bound."""
+
+    lower: float | None
+    upper: float | None
+    points: int
+
+
+def band_intervals(bands: tuple[tuple[float, int], ...]) -> list[BandInterval]:
+    """Turn a config band table ((upper_exclusive, points), ...) into explicit intervals.
+
+    The lower bound of each band is the upper bound of the band before it; infinite
+    bounds become None (JSON has no infinity). Same reading as points_for().
+    """
+    intervals: list[BandInterval] = []
+    lower: float | None = None
+    for upper, points in bands:
+        finite_upper = None if math.isinf(upper) else upper
+        intervals.append(BandInterval(lower, finite_upper, points))
+        lower = finite_upper
+    return intervals
 
 
 def points_for(value: float, bands: tuple[tuple[float, int], ...]) -> int:

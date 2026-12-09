@@ -9,10 +9,14 @@ from sqlalchemy.orm import Session
 
 from app import models
 from app.config import SCORED_VITALS
-from app.fhir.vitals import BP_PANEL
+from app.fhir.vitals import BP_PANEL, SYSTOLIC
 from app.scoring import Reading
 
 _KEY_BY_CODE = {vital.code: vital.key for vital in SCORED_VITALS}
+
+# The blood pressure panel is scored by its SYSTOLIC component (as in NEWS2);
+# _to_reading() below reads the systolic column for that reason.
+BP_SCORED_COMPONENT = SYSTOLIC
 
 
 def _to_reading(

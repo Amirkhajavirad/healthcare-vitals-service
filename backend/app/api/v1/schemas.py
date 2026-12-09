@@ -58,6 +58,31 @@ class ScoreHistoryOut(BaseModel):
     points: list[ScoreHistoryPoint]  # oldest first
 
 
+class BandOut(BaseModel):
+    """Half-open interval [lower, upper) that gives `points`; null = unbounded."""
+
+    lower: float | None
+    upper: float | None
+    points: int
+
+
+class ScoredVitalOut(BaseModel):
+    key: str
+    name: str
+    code: str  # LOINC of the Observation that carries the vital
+    scored_component: str | None  # LOINC of the component that is scored (BP panel: systolic)
+    unit: str  # UCUM
+    bands: list[BandOut]
+
+
+class ScoringConfigOut(BaseModel):
+    vitals: list[ScoredVitalOut]
+    thresholds: ThresholdsOut
+    max_total: int
+    max_reading_age_seconds: int  # older than this (vs the newest reading) = stale, not scored
+    alert_levels: list[str]
+
+
 class PatientSummary(BaseModel):
     id: str
     level: Level

@@ -24,6 +24,7 @@ raises alerts, and exposes everything through a REST API and a React + TypeScrip
 | Frontend tests (Vitest) and frontend CI job | ✅ built (week 3) |
 | Dashboard redesign: design tokens, dark/light theme, summary cards, search/filter/sort, vital tiles, score gauge | ✅ built |
 | Score history endpoint and "Score over time" chart with threshold lines and alert markers | ✅ built |
+| Scoring-config endpoint and score-band shading on the vital charts | ✅ built |
 | Live replay simulator (`python -m app.simulate`, posts through the HTTP API) | ✅ built |
 | Dashboard live mode (polls the API every 5 seconds) | ✅ built |
 | Demo seed (`--demo`) that leaves the deterioration for the live replay | ✅ built |
@@ -59,6 +60,12 @@ Anything not marked ✅ does not exist yet.
     Medium/High threshold lines (values from the API) and alert markers, a tile per vital (latest value, an up/down/flat
     arrow compared with the previous reading, and how much older the reading is than the patient's
     newest reading), and charts with markers at the times alerts were triggered.
+  - Each vital chart shades the value ranges that score points, labelled "+1", "+2", "+3", with
+    the bands also listed as text under the chart. The bands come from `GET /scoring/config`. For
+    blood pressure the text says the bands apply to the systolic value only. If that request fails, the
+    charts are drawn without bands and a short note says so.
+  - The patient page (and the chart library) is loaded only when a patient is opened
+    (`React.lazy`), so the patient list does not download the charts.
   - Dark theme by default, a light theme, and a toggle. The first visit follows the operating system's
     preference, and the choice is saved in `localStorage`. The Inter font is self-hosted
     (`@fontsource/inter`), not loaded from a CDN.
@@ -200,6 +207,7 @@ What it does **not** do:
 | `GET /patients/{id}/observations` | FHIR Observations, newest first; filters `code`, `start`, `end` (inclusive); `limit`, `offset` |
 | `GET /patients/{id}/score` | Latest score and per-vital breakdown |
 | `GET /patients/{id}/score-history` | Score as of each distinct reading time, oldest first: `{time, total, level, complete}` per point, plus `thresholds` (`medium_min`, `high_min`), `max_total` and `total_points`; `limit` (default 500, max 1000, newest kept); 404 for an unknown patient |
+| `GET /scoring/config` | Read-only scoring configuration from `app/config.py`: per scored vital `key`, `name`, LOINC `code`, `scored_component` (blood pressure panel: the systolic code, else null), `unit` and `bands` (`[lower, upper)` intervals with `points`; `null` = unbounded), plus `thresholds`, `max_total`, `max_reading_age_seconds` and `alert_levels` |
 | `GET /alerts` | Filters `patient_id`, `severity` (medium/high), `status` (open/acknowledged); `limit`, `offset` |
 | `POST /alerts/{id}/acknowledge` | Acknowledge an alert (safe to repeat) |
 | `GET /health` | Liveness plus database check (503 if the database is down) |
@@ -312,7 +320,8 @@ The API must be running (`docker compose up -d db api`) for `npm run dev` to sho
 - **The frontend has no copy of any scoring number.** Levels come from the API; the threshold lines and
   the score ring's maximum come from the score-history response, whose `max_total` is computed from the
   band tables in `backend/app/config.py`. If the history request fails, the ring shows the number
-  without a fill.
+  without a fill. The score bands on the vital charts come from `GET /scoring/config`, which reads the
+  same config objects; the frontend tests use made-up bands to show nothing is hard-coded.
 - **Times are shown in UTC** so the screen always matches the data.
 - **Stale responses are ignored.** The data hook aborts the previous request when the component goes away
   or the patient changes, so a slow old response cannot overwrite a newer one.

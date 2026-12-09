@@ -1,6 +1,7 @@
 // Checks the colour tokens in styles.css against WCAG 2 contrast minimums, in BOTH themes:
 // 4.5:1 for text, 3:1 for non-text marks (bars, rings, focus outlines, chart lines).
 import css from "../styles.css?raw";
+import { BAND_MAX_OPACITY } from "../lib/bands";
 
 function themeTokens(theme: "dark" | "light"): Record<string, string> {
   const selector = `:root[data-theme="${theme}"] {`;
@@ -66,6 +67,26 @@ describe.each(["dark", "light"] as const)("%s theme colour contrast", (theme) =>
     expect(tokens[fg], `--${fg} missing`).toBeDefined();
     expect(tokens[bg], `--${bg} missing`).toBeDefined();
     expect(contrast(tokens[fg], tokens[bg])).toBeGreaterThanOrEqual(min);
+  });
+});
+
+/** `fg` painted at `alpha` over `bg` (how a tinted chart area looks). */
+function blend(fg: string, bg: string, alpha: number): string {
+  const channel = (hex: string, i: number) => parseInt(hex.slice(i, i + 2), 16);
+  return (
+    "#" +
+    [1, 3, 5]
+      .map((i) => Math.round(channel(fg, i) * alpha + channel(bg, i) * (1 - alpha)))
+      .map((v) => v.toString(16).padStart(2, "0"))
+      .join("")
+  );
+}
+
+describe.each(["dark", "light"] as const)("%s theme score-band labels", (theme) => {
+  it("text stays readable on the strongest band tint", () => {
+    const tokens = themeTokens(theme);
+    const tinted = blend(tokens["risk-medium"], tokens["surface"], BAND_MAX_OPACITY);
+    expect(contrast(tokens["text"], tinted)).toBeGreaterThanOrEqual(TEXT);
   });
 });
 

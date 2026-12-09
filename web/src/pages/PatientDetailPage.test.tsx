@@ -1,20 +1,33 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { ApiError, getScore, getScoreHistory, listAlerts, listObservations } from "../api/client";
-import type { Alert, FhirObservation, Score, ScoreHistory } from "../api/types";
+import { ApiError, getScore, getScoreHistory, getScoringConfig, listAlerts, listObservations } from "../api/client";
+import type { Alert, FhirObservation, Score, ScoreHistory, ScoringConfig } from "../api/types";
 import { LiveProvider, LiveToggle } from "../components/Live";
 import { PatientDetailPage } from "./PatientDetailPage";
 
 vi.mock("../api/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../api/client")>();
-  return { ...actual, getScore: vi.fn(), getScoreHistory: vi.fn(), listObservations: vi.fn(), listAlerts: vi.fn() };
+  return {
+    ...actual,
+    getScore: vi.fn(),
+    getScoreHistory: vi.fn(),
+    getScoringConfig: vi.fn(),
+    listObservations: vi.fn(),
+    listAlerts: vi.fn(),
+  };
 });
 
 // Charts need a real browser layout (sizes); they are covered by lib/fhir tests instead.
 vi.mock("../components/VitalChart", async () => {
   const { createElement } = await import("react");
   return {
-    VitalChart: ({ chart }: { chart: { title: string } }) => createElement("h3", null, chart.title),
+    VitalChart: ({ chart, scoring }: { chart: { id: string; title: string }; scoring: { key: string } | null }) =>
+      createElement(
+        "div",
+        null,
+        createElement("h3", null, chart.title),
+        createElement("p", null, scoring ? `bands for ${scoring.key}` : `no bands for ${chart.id}`),
+      ),
   };
 });
 
@@ -22,6 +35,21 @@ const mockedScore = vi.mocked(getScore);
 const mockedObservations = vi.mocked(listObservations);
 const mockedAlerts = vi.mocked(listAlerts);
 const mockedHistory = vi.mocked(getScoreHistory);
+const mockedScoring = vi.mocked(getScoringConfig);
+
+// Made-up scoring config (one vital only): the page must pass on whatever the API returns.
+const scoringConfig: ScoringConfig = {
+  vitals: [
+    {
+      key: "heart_rate", name: "Heart rate", code: "8867-4", scored_component: null, unit: "/min",
+      bands: [{ lower: null, upper: 100, points: 0 }, { lower: 100, upper: null, points: 2 }],
+    },
+  ],
+  thresholds: { medium_min: 5, high_min: 7 },
+  max_total: 20,
+  max_reading_age_seconds: 3600,
+  alert_levels: ["medium", "high"],
+};
 
 // max_total deliberately differs from the real config: the gauge must use the API's value.
 const history: ScoreHistory = {
@@ -71,9 +99,31 @@ function renderPage() {
 beforeEach(() => {
   vi.resetAllMocks();
   mockedHistory.mockResolvedValue(history);
+  mockedScoring.mockResolvedValue(scoringConfig);
 });
 
 describe("PatientDetailPage", () => {
+  it("passes each chart the bands of its vital from the scoring config", async () => {
+    mockedScore.mockResolvedValue(score);
+    mockedObservations.mockResolvedValue({ items: [reading], total: 1, limit: 500, offset: 0 });
+    mockedAlerts.mockResolvedValue({ items: [], total: 0, limit: 100, offset: 0 });
+    renderPage();
+    expect(await screen.findByText("bands for heart_rate")).toBeInTheDocument();
+    expect(screen.getByText("no bands for temperature")).toBeInTheDocument(); // not in this config
+    expect(screen.queryByText(/score bands are not shown/i)).not.toBeInTheDocument();
+  });
+
+  it("still draws the charts, without bands and with a note, when the scoring config fails", async () => {
+    mockedScoring.mockRejectedValue(new ApiError("Request failed with status 500", 500));
+    mockedScore.mockResolvedValue(score);
+    mockedObservations.mockResolvedValue({ items: [reading], total: 1, limit: 500, offset: 0 });
+    mockedAlerts.mockResolvedValue({ items: [], total: 0, limit: 100, offset: 0 });
+    renderPage();
+    expect(await screen.findByText(/score bands are not shown/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Heart rate" })).toBeInTheDocument();
+    expect(screen.getByText("no bands for heart_rate")).toBeInTheDocument();
+  });
+
   it("shows the score gauge and the latest-vitals tiles with a trend", async () => {
     const earlier: FhirObservation = {
       ...reading,

@@ -1,5 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
-import type { Alert } from "../api/types";
+import type { Alert, ScoredVitalConfig } from "../api/types";
 import { CHARTS } from "../lib/fhir";
 import { alertMarkers } from "../lib/alerts";
 import { VitalChart } from "./VitalChart";
@@ -50,5 +50,37 @@ describe("VitalChart text alternatives", () => {
     render(<VitalChart chart={chart} points={points} alerts={[]} />);
     expect(screen.queryByText(/Alert markers:/)).not.toBeInTheDocument();
     expect(screen.queryByRole("columnheader", { name: "Alert triggered" })).not.toBeInTheDocument();
+  });
+});
+
+describe("VitalChart score bands", () => {
+  // Made-up bands, not the real config.
+  const scoring: ScoredVitalConfig = {
+    key: "heart_rate", name: "Heart rate", code: "8867-4", scored_component: null, unit: "/min",
+    bands: [{ lower: null, upper: 85, points: 0 }, { lower: 85, upper: null, points: 5 }],
+  };
+
+  it("lists the bands from the config in visible text and in the description", () => {
+    const chart = CHARTS.find((c) => c.id === "heart_rate")!;
+    render(<VitalChart chart={chart} points={points} scoring={scoring} />);
+    const text = "Score bands: below 85 /min: +0; 85 /min or more: +5.";
+    expect(screen.getByText(text)).toBeInTheDocument();
+    const description = screen.getByRole("img").getAttribute("aria-label") ?? "";
+    expect(description).toContain(`Shaded areas mark the ranges that score points. ${text}`);
+  });
+
+  it("says that blood pressure bands apply to systolic only", () => {
+    const chart = CHARTS.find((c) => c.id === "blood_pressure")!;
+    const bp: ScoredVitalConfig = { ...scoring, key: "systolic_bp", code: "85354-9", scored_component: "8480-6" };
+    render(<VitalChart chart={chart} points={[{ time: 1, systolic: 120, diastolic: 80 }]} scoring={bp} />);
+    expect(screen.getByText(/apply to the systolic value only/)).toBeInTheDocument();
+  });
+
+  it("draws no bands and adds no band text without a config, and the data table still works", () => {
+    const chart = CHARTS.find((c) => c.id === "heart_rate")!;
+    render(<VitalChart chart={chart} points={points} scoring={null} />);
+    expect(screen.queryByText(/Score bands/)).not.toBeInTheDocument();
+    expect(screen.getByRole("img")).not.toHaveAccessibleName(/Shaded areas/);
+    expect(within(screen.getByRole("region", { name: /heart rate data table/i })).getAllByRole("row")).toHaveLength(3);
   });
 });

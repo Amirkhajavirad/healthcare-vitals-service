@@ -49,6 +49,33 @@ export interface ScoreHistory {
   points: ScoreHistoryPoint[];
 }
 
+/** Half-open interval [lower, upper) that scores `points`; null = unbounded. */
+export interface ScoreBand {
+  lower: number | null;
+  upper: number | null;
+  points: number;
+}
+
+export interface ScoredVitalConfig {
+  key: string;
+  name: string;
+  /** LOINC code of the Observation that carries the vital. */
+  code: string;
+  /** LOINC code of the component that is scored (blood pressure panel: systolic), else null. */
+  scored_component: string | null;
+  unit: string;
+  bands: ScoreBand[];
+}
+
+/** GET /scoring/config: the backend's scoring configuration (backend/app/config.py). */
+export interface ScoringConfig {
+  vitals: ScoredVitalConfig[];
+  thresholds: { medium_min: number; high_min: number };
+  max_total: number;
+  max_reading_age_seconds: number;
+  alert_levels: string[];
+}
+
 export interface Alert {
   id: number;
   patient_id: string;

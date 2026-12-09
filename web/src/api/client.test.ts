@@ -1,4 +1,4 @@
-import { ApiError, acknowledgeAlert, getScore, getScoreHistory, listObservations, listPatients } from "./client";
+import { ApiError, acknowledgeAlert, getScore, getScoreHistory, getScoringConfig, listObservations, listPatients } from "./client";
 
 function respond(status: number, body: unknown) {
   const text = typeof body === "string" ? body : JSON.stringify(body);
@@ -70,6 +70,14 @@ describe("API client: requests", () => {
     await getScoreHistory("syn 001");
     const [url] = fetchMock.mock.calls[0] as [string];
     expect(url).toBe("/api/v1/patients/syn%20001/score-history?limit=500");
+  });
+
+  it("asks for the scoring configuration", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(respond(200, { vitals: [] }));
+    vi.stubGlobal("fetch", fetchMock);
+    await getScoringConfig();
+    const [url] = fetchMock.mock.calls[0] as [string];
+    expect(url).toBe("/api/v1/scoring/config");
   });
 
   it("acknowledges with a POST", async () => {

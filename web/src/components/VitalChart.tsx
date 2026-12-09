@@ -3,14 +3,16 @@ import {
   AreaChart,
   CartesianGrid,
   Legend,
+  ReferenceArea,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
-import type { Alert } from "../api/types";
+import type { Alert, ScoredVitalConfig } from "../api/types";
 import { alertMarkers, alertsByTime, type AlertMarker } from "../lib/alerts";
+import { bandLabel, bandOpacity, describeBands, visibleBands, yRange } from "../lib/bands";
 import type { ChartDefinition, ChartPoint } from "../lib/fhir";
 import { formatShortTime, formatTime } from "../lib/format";
 import { LEVEL_DISPLAY } from "../lib/levels";
@@ -19,7 +21,12 @@ import { formatReading } from "../lib/trend";
 // Colours come from the theme's CSS variables, so the charts follow the theme toggle.
 const COLORS = ["var(--chart-1)", "var(--chart-2)"];
 
-function describe(chart: ChartDefinition, points: ChartPoint[], markers: AlertMarker[]): string {
+function describe(
+  chart: ChartDefinition,
+  points: ChartPoint[],
+  markers: AlertMarker[],
+  bandsText: string | null,
+): string {
   const last = points[points.length - 1];
   const latest = chart.lines
     .map((line) => `${line.label} ${last[line.key] ?? "n/a"} ${chart.unit}`)
@@ -28,7 +35,8 @@ function describe(chart: ChartDefinition, points: ChartPoint[], markers: AlertMa
     markers.length === 0
       ? ""
       : ` ${markers.length} alert${markers.length === 1 ? "" : "s"} triggered in this period, shown as vertical markers.`;
-  return `${chart.title} over time: ${points.length} readings from ${formatTime(points[0].time)} to ${formatTime(last.time)}. Latest: ${latest}.${alertText}`;
+  const bands = bandsText ? ` Shaded areas mark the ranges that score points. ${bandsText}` : "";
+  return `${chart.title} over time: ${points.length} readings from ${formatTime(points[0].time)} to ${formatTime(last.time)}. Latest: ${latest}.${alertText}${bands}`;
 }
 
 interface TooltipEntry {
@@ -66,10 +74,13 @@ export function VitalChart({
   chart,
   points,
   alerts = [],
+  scoring = null,
 }: {
   chart: ChartDefinition;
   points: ChartPoint[];
   alerts?: readonly Alert[];
+  /** Score bands of this vital from GET /scoring/config; null = draw no bands. */
+  scoring?: ScoredVitalConfig | null;
 }) {
   const headingId = `chart-${chart.id}`;
 
@@ -93,6 +104,9 @@ export function VitalChart({
     })
     .join("/");
   const alertsAt = alertsByTime(markers);
+  const range = yRange(points, chart.lines.map((line) => line.key));
+  const shaded = scoring ? visibleBands(scoring.bands, range) : [];
+  const bandsText = scoring ? describeBands(scoring, chart.unit) : null;
 
   return (
     <figure className="card chart" aria-labelledby={headingId}>
@@ -105,7 +119,7 @@ export function VitalChart({
         </span>
       </div>
       {/* The picture is described in one sentence; the exact numbers are in the table below. */}
-      <div role="img" aria-label={describe(chart, points, markers)}>
+      <div role="img" aria-label={describe(chart, points, markers, bandsText)}>
         <ResponsiveContainer width="100%" height={220}>
           <AreaChart data={points} margin={{ top: 18, right: 12, bottom: 4, left: -8 }}>
             <defs>
@@ -127,7 +141,19 @@ export function VitalChart({
               axisLine={false}
               tickLine={false}
             />
-            <YAxis domain={["auto", "auto"]} width={48} axisLine={false} tickLine={false} />
+            <YAxis domain={range} width={48} axisLine={false} tickLine={false} />
+            {/* Score bands behind the data: a faint tint (stronger for more points) plus a "+N" label. */}
+            {shaded.map((band) => (
+              <ReferenceArea
+                key={`${band.y1}-${band.y2}`}
+                y1={band.y1}
+                y2={band.y2}
+                fill="var(--risk-medium)"
+                fillOpacity={bandOpacity(band.points)}
+                stroke="none"
+                label={{ value: bandLabel(band.points), position: "insideRight", fill: "var(--text)", fontSize: 10 }}
+              />
+            ))}
             <Tooltip
               content={(props) => (
                 <ChartTooltip
@@ -182,6 +208,7 @@ export function VitalChart({
             .join(", ")}
         </p>
       )}
+      {bandsText && <p className="chart-bands">{bandsText}</p>}
       <details>
         <summary>View {chart.title.toLowerCase()} data as a table</summary>
         <div className="table-wrap scroll" tabIndex={0} role="region" aria-label={`${chart.title} data table`}>

@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
-import { getScore, getScoreHistory, listAlerts, listObservations } from "../api/client";
+import { getScore, getScoreHistory, getScoringConfig, listAlerts, listObservations } from "../api/client";
 import { AlertHistory } from "../components/AlertHistory";
 import { ScoreBreakdown } from "../components/ScoreBreakdown";
 import { ScoreHistoryChart } from "../components/ScoreHistoryChart";
@@ -10,6 +10,7 @@ import { EmptyState, ErrorState, LoadingState } from "../components/States";
 import { VitalChart } from "../components/VitalChart";
 import { VitalTiles } from "../components/VitalTiles";
 import { useApi } from "../hooks/useApi";
+import { vitalForChart } from "../lib/bands";
 import { CHARTS, toChartPoints } from "../lib/fhir";
 import { buildVitalTiles } from "../lib/trend";
 
@@ -38,6 +39,8 @@ function PatientDetail({ patientId }: { patientId: string }) {
   const observations = useApi(fetchObservations, { refreshMs });
   const alerts = useApi(fetchAlerts, { refreshMs });
   const history = useApi(fetchHistory, { refreshMs });
+  // The scoring bands do not change while the page is open: loaded once, never polled.
+  const scoring = useApi(getScoringConfig);
   const updatedTimes = [score, observations, alerts, history].flatMap((part) =>
     part.updatedAt === null ? [] : [part.updatedAt],
   );
@@ -77,16 +80,24 @@ function PatientDetail({ patientId }: { patientId: string }) {
           (items.length === 0 ? (
             <EmptyState title="No readings for this patient." />
           ) : (
-            <div className="chart-grid">
-              {CHARTS.map((chart) => (
-                <VitalChart
-                  key={chart.id}
-                  chart={chart}
-                  points={toChartPoints(items, chart)}
-                  alerts={alertItems}
-                />
-              ))}
-            </div>
+            <>
+              {scoring.error && (
+                <p className="note">
+                  Score bands are not shown: the scoring configuration could not be loaded.
+                </p>
+              )}
+              <div className="chart-grid">
+                {CHARTS.map((chart) => (
+                  <VitalChart
+                    key={chart.id}
+                    chart={chart}
+                    points={toChartPoints(items, chart)}
+                    alerts={alertItems}
+                    scoring={vitalForChart(scoring.data, chart)}
+                  />
+                ))}
+              </div>
+            </>
           ))}
       </section>
 

@@ -2,7 +2,7 @@ import type { FhirCoding, FhirObservation } from "../api/types";
 
 const LOINC = "http://loinc.org";
 const BP_PANEL = "85354-9";
-const SYSTOLIC = "8480-6";
+export const SYSTOLIC = "8480-6";
 const DIASTOLIC = "8462-4";
 
 export interface ChartPoint {
