@@ -24,6 +24,16 @@ class MemoryStorage implements Storage {
   }
 }
 
+// jsdom has no ResizeObserver, which the charts' ResponsiveContainer uses. The chart
+// pictures are not under test (no layout in jsdom); their text alternatives are.
+if (typeof globalThis.ResizeObserver === "undefined") {
+  globalThis.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+}
+
 try {
   window.localStorage.getItem("probe");
 } catch {

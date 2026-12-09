@@ -1,12 +1,12 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { ApiError, getScore, listAlerts, listObservations } from "../api/client";
-import type { Alert, FhirObservation, Score } from "../api/types";
+import { ApiError, getScore, getScoreHistory, listAlerts, listObservations } from "../api/client";
+import type { Alert, FhirObservation, Score, ScoreHistory } from "../api/types";
 import { PatientDetailPage } from "./PatientDetailPage";
 
 vi.mock("../api/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../api/client")>();
-  return { ...actual, getScore: vi.fn(), listObservations: vi.fn(), listAlerts: vi.fn() };
+  return { ...actual, getScore: vi.fn(), getScoreHistory: vi.fn(), listObservations: vi.fn(), listAlerts: vi.fn() };
 });
 
 // Charts need a real browser layout (sizes); they are covered by lib/fhir tests instead.
@@ -20,6 +20,17 @@ vi.mock("../components/VitalChart", async () => {
 const mockedScore = vi.mocked(getScore);
 const mockedObservations = vi.mocked(listObservations);
 const mockedAlerts = vi.mocked(listAlerts);
+const mockedHistory = vi.mocked(getScoreHistory);
+
+// max_total deliberately differs from the real config: the gauge must use the API's value.
+const history: ScoreHistory = {
+  patient_id: "syn-004",
+  thresholds: { medium_min: 5, high_min: 7 },
+  max_total: 20,
+  total_points: 1,
+  limit: 500,
+  points: [{ time: "2026-12-01T12:00:00Z", total: 8, level: "high", complete: false }],
+};
 
 const score: Score = {
   patient_id: "syn-004",
@@ -58,6 +69,7 @@ function renderPage() {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  mockedHistory.mockResolvedValue(history);
 });
 
 describe("PatientDetailPage", () => {
@@ -74,7 +86,7 @@ describe("PatientDetailPage", () => {
     renderPage();
 
     expect(
-      await screen.findByRole("img", { name: "Score 8 out of a possible 15. Risk level: High." }),
+      await screen.findByRole("img", { name: "Score 8 out of a possible 20. Risk level: High." }),
     ).toBeInTheDocument();
     expect(screen.getByText(/1 of 2 vitals scored/)).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "Latest vitals" })).toBeInTheDocument();
@@ -82,13 +94,34 @@ describe("PatientDetailPage", () => {
     expect(screen.getByText(/newest reading$/)).toBeInTheDocument();
   });
 
+  it("shows the score over time and asks the API for this patient's history", async () => {
+    mockedScore.mockResolvedValue(score);
+    mockedObservations.mockResolvedValue({ items: [], total: 0, limit: 500, offset: 0 });
+    mockedAlerts.mockResolvedValue({ items: [alert], total: 1, limit: 100, offset: 0 });
+    renderPage();
+    expect(await screen.findByRole("heading", { name: "Score over time" })).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "Score history data table" })).toBeInTheDocument();
+    expect(mockedHistory).toHaveBeenCalledWith("syn-004", expect.any(AbortSignal));
+  });
+
+  it("still shows the score when the history fails, with a gauge that has no maximum", async () => {
+    mockedHistory.mockRejectedValue(new ApiError("Cannot reach the server. Is the API running?", 0));
+    mockedScore.mockResolvedValue(score);
+    mockedObservations.mockResolvedValue({ items: [], total: 0, limit: 500, offset: 0 });
+    mockedAlerts.mockResolvedValue({ items: [], total: 0, limit: 100, offset: 0 });
+    renderPage();
+    expect(await screen.findByRole("img", { name: "Score 8. Risk level: High." })).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent(/cannot reach the server/i);
+  });
+
   it("shows skeleton loaders with screen-reader text while loading", () => {
+    mockedHistory.mockReturnValue(new Promise(() => {}));
     mockedScore.mockReturnValue(new Promise(() => {}));
     mockedObservations.mockReturnValue(new Promise(() => {}));
     mockedAlerts.mockReturnValue(new Promise(() => {}));
     renderPage();
     const statuses = screen.getAllByRole("status").map((s) => s.textContent);
-    expect(statuses).toEqual(["Loading score…", "Loading readings…", "Loading alerts…"]);
+    expect(statuses).toEqual(["Loading score…", "Loading score history…", "Loading readings…", "Loading alerts…"]);
   });
 
   it("shows the score breakdown, the charts and the alert history", async () => {

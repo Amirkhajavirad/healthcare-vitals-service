@@ -9,6 +9,9 @@ from pydantic import BaseModel, ConfigDict
 # Reusable pagination query parameters.
 LimitQuery = Annotated[int, Query(ge=1, le=500, description="Page size (max 500)")]
 OffsetQuery = Annotated[int, Query(ge=0, description="How many items to skip")]
+HistoryLimitQuery = Annotated[
+    int, Query(ge=1, le=1000, description="Most points to return, newest kept (max 1000)")
+]
 
 Level = Literal["low", "medium", "high", "unknown"]
 
@@ -30,6 +33,29 @@ class ScoreOut(BaseModel):
     complete: bool
     as_of: datetime | None
     components: list[ComponentOut]
+
+
+class ScoreHistoryPoint(BaseModel):
+    time: datetime
+    total: int
+    level: Level
+    complete: bool
+
+
+class ThresholdsOut(BaseModel):
+    """Lowest total for each level, read from app/config.py (so a chart never hard-codes them)."""
+
+    medium_min: int
+    high_min: int
+
+
+class ScoreHistoryOut(BaseModel):
+    patient_id: str
+    thresholds: ThresholdsOut
+    max_total: int  # highest total the scoring can produce, computed from config.py
+    total_points: int  # distinct observation times in the database, before the limit
+    limit: int
+    points: list[ScoreHistoryPoint]  # oldest first
 
 
 class PatientSummary(BaseModel):

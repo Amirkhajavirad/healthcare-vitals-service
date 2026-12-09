@@ -8,7 +8,7 @@ data and for tests). Trade-off: a patient nobody has measured for days is still
 scored from their last readings, so the API returns `as_of` for the UI to show.
 """
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Literal
@@ -102,3 +102,62 @@ def score_vitals(
         as_of=as_of,
         components=components,
     )
+
+
+def max_possible_total(vitals: tuple[ScoredVital, ...] = SCORED_VITALS) -> int:
+    """Highest total score_vitals can return: the largest band of every vital, added up.
+
+    Computed from the band tables in config.py, so it can never disagree with them.
+    """
+    return sum(max(points for _, points in vital.bands) for vital in vitals)
+
+
+@dataclass(frozen=True)
+class HistoryPoint:
+    time: datetime
+    total: int
+    level: Level
+    complete: bool
+
+
+@dataclass(frozen=True)
+class ScoreHistory:
+    points: list[HistoryPoint]  # oldest first; at most `limit` of the newest
+    total_points: int  # how many distinct observation times exist (before the limit)
+
+
+def score_history(
+    readings: Iterable[tuple[str, Reading]],
+    limit: int | None = None,
+    vitals: tuple[ScoredVital, ...] = SCORED_VITALS,
+    max_age: timedelta = MAX_READING_AGE,
+) -> ScoreHistory:
+    """The score "as of" every distinct observation time T, using only readings at or before T.
+
+    `readings` are (vital key, Reading) pairs. At equal times, a later pair wins
+    (the caller passes them in id order, like the "latest reading" query does).
+    Each point is exactly what score_vitals would return if the newest reading were
+    at T, so the same rules apply: latest reading per vital, stale readings not
+    scored, missing vitals make the point incomplete.
+
+    One pass over the readings; score_vitals is called only for the points that
+    are returned (the newest `limit`).
+    """
+    if limit is not None and limit < 1:
+        raise ValueError("limit must be at least 1")
+    ordered = sorted(readings, key=lambda pair: pair[1].observed_at)  # stable: keeps tie order
+    times = sorted({reading.observed_at for _, reading in ordered})
+    first_returned = 0 if limit is None else max(0, len(times) - limit)
+
+    latest: dict[str, Reading] = {}
+    points: list[HistoryPoint] = []
+    next_reading = 0
+    for index, time in enumerate(times):
+        while next_reading < len(ordered) and ordered[next_reading][1].observed_at <= time:
+            key, reading = ordered[next_reading]
+            latest[key] = reading
+            next_reading += 1
+        if index >= first_returned:
+            result = score_vitals(latest, vitals, max_age)
+            points.append(HistoryPoint(time, result.total, result.level, result.complete))
+    return ScoreHistory(points=points, total_points=len(times))

@@ -8,16 +8,21 @@ from sqlalchemy.orm import Session
 from app import models
 from app.api.v1.deps import SessionDep
 from app.api.v1.schemas import (
+    HistoryLimitQuery,
     LimitQuery,
     ObservationPage,
     OffsetQuery,
     PatientPage,
     PatientSummary,
+    ScoreHistoryOut,
+    ScoreHistoryPoint,
     ScoreOut,
+    ThresholdsOut,
 )
+from app.config import LEVEL_HIGH_MIN, LEVEL_MEDIUM_MIN
 from app.fhir.vitals import BP_PANEL, SIMPLE_VITAL_CODES
-from app.scoring import score_vitals
-from app.services.risk import latest_readings
+from app.scoring import max_possible_total, score_history, score_vitals
+from app.services.risk import latest_readings, patient_readings
 
 router = APIRouter(prefix="/patients", tags=["patients"])
 
@@ -126,3 +131,27 @@ def get_score(patient_id: str, session: SessionDep) -> ScoreOut:
     readings = latest_readings(session, [patient_id]).get(patient_id, {})
     result = score_vitals(readings)
     return ScoreOut(patient_id=patient_id, **asdict(result))
+
+
+@router.get("/{patient_id}/score-history", response_model=ScoreHistoryOut)
+def get_score_history(
+    patient_id: str, session: SessionDep, limit: HistoryLimitQuery = 500
+) -> ScoreHistoryOut:
+    """The score "as of" each distinct observation time, oldest first.
+
+    Each point uses only readings at or before its time, with the same rules as
+    /score (latest reading per vital, stale readings not scored, missing vitals
+    flagged). The patient's readings are loaded with ONE query. At most `limit`
+    points are returned; the newest are kept. Also returns the level thresholds
+    and the maximum possible total from app/config.py, for drawing a chart.
+    """
+    _require_patient(session, patient_id)
+    history = score_history(patient_readings(session, patient_id), limit=limit)
+    return ScoreHistoryOut(
+        patient_id=patient_id,
+        thresholds=ThresholdsOut(medium_min=LEVEL_MEDIUM_MIN, high_min=LEVEL_HIGH_MIN),
+        max_total=max_possible_total(),
+        total_points=history.total_points,
+        limit=limit,
+        points=[ScoreHistoryPoint(**asdict(point)) for point in history.points],
+    )

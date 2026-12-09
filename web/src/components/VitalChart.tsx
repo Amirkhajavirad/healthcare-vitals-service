@@ -10,6 +10,7 @@ import {
   YAxis,
 } from "recharts";
 import type { Alert } from "../api/types";
+import { alertMarkers, alertsByTime, type AlertMarker } from "../lib/alerts";
 import type { ChartDefinition, ChartPoint } from "../lib/fhir";
 import { formatShortTime, formatTime } from "../lib/format";
 import { LEVEL_DISPLAY } from "../lib/levels";
@@ -18,23 +19,7 @@ import { formatReading } from "../lib/trend";
 // Colours come from the theme's CSS variables, so the charts follow the theme toggle.
 const COLORS = ["var(--chart-1)", "var(--chart-2)"];
 
-interface Marker {
-  time: number;
-  alert: Alert;
-}
-
-/** Alerts whose trigger time falls inside the chart's time range, oldest first. */
-export function alertMarkers(alerts: readonly Alert[], points: readonly ChartPoint[]): Marker[] {
-  if (points.length === 0) return [];
-  const first = points[0].time;
-  const last = points[points.length - 1].time;
-  return alerts
-    .map((alert) => ({ time: Date.parse(alert.triggered_at), alert }))
-    .filter((marker) => !Number.isNaN(marker.time) && marker.time >= first && marker.time <= last)
-    .sort((a, b) => a.time - b.time);
-}
-
-function describe(chart: ChartDefinition, points: ChartPoint[], markers: Marker[]): string {
+function describe(chart: ChartDefinition, points: ChartPoint[], markers: AlertMarker[]): string {
   const last = points[points.length - 1];
   const latest = chart.lines
     .map((line) => `${line.label} ${last[line.key] ?? "n/a"} ${chart.unit}`)
@@ -107,10 +92,7 @@ export function VitalChart({
       return value === undefined ? "—" : formatReading(value);
     })
     .join("/");
-  const alertsByTime = new Map<number, Alert[]>();
-  for (const marker of markers) {
-    alertsByTime.set(marker.time, [...(alertsByTime.get(marker.time) ?? []), marker.alert]);
-  }
+  const alertsAt = alertsByTime(markers);
 
   return (
     <figure className="card chart" aria-labelledby={headingId}>
@@ -194,7 +176,7 @@ export function VitalChart({
       </div>
       {markers.length > 0 && (
         <p className="chart-alert-key">
-          <span aria-hidden="true">┆</span> Alert markers:{" "}
+          <span className="alert-glyph" aria-hidden="true">┆</span> Alert markers:{" "}
           {markers
             .map((marker) => `${LEVEL_DISPLAY[marker.alert.level].symbol} ${LEVEL_DISPLAY[marker.alert.level].text} at ${formatShortTime(marker.time)}`)
             .join(", ")}
@@ -224,7 +206,7 @@ export function VitalChart({
                   ))}
                   {markers.length > 0 && (
                     <td>
-                      {(alertsByTime.get(point.time) ?? [])
+                      {(alertsAt.get(point.time) ?? [])
                         .map((alert) => `${LEVEL_DISPLAY[alert.level].text} (score ${alert.score})`)
                         .join(", ")}
                     </td>

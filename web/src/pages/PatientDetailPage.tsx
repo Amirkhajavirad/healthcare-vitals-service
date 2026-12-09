@@ -1,8 +1,9 @@
 import { useCallback, useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
-import { getScore, listAlerts, listObservations } from "../api/client";
+import { getScore, getScoreHistory, listAlerts, listObservations } from "../api/client";
 import { AlertHistory } from "../components/AlertHistory";
 import { ScoreBreakdown } from "../components/ScoreBreakdown";
+import { ScoreHistoryChart } from "../components/ScoreHistoryChart";
 import { ScoreSummary } from "../components/ScoreSummary";
 import { EmptyState, ErrorState, LoadingState } from "../components/States";
 import { VitalChart } from "../components/VitalChart";
@@ -25,10 +26,15 @@ function PatientDetail({ patientId }: { patientId: string }) {
     [patientId],
   );
   const fetchAlerts = useCallback((signal: AbortSignal) => listAlerts(patientId, signal), [patientId]);
+  const fetchHistory = useCallback(
+    (signal: AbortSignal) => getScoreHistory(patientId, signal),
+    [patientId],
+  );
 
   const score = useApi(fetchScore);
   const observations = useApi(fetchObservations);
   const alerts = useApi(fetchAlerts);
+  const history = useApi(fetchHistory);
 
   const items = useMemo(() => observations.data?.items ?? [], [observations.data]);
   const tiles = useMemo(() => buildVitalTiles(items), [items]);
@@ -44,7 +50,14 @@ function PatientDetail({ patientId }: { patientId: string }) {
 
       {score.loading && !score.data && <LoadingState label="score" shape="hero" />}
       {score.error && <ErrorState error={score.error} onRetry={score.reload} />}
-      {score.data && <ScoreSummary score={score.data} />}
+      {score.data && <ScoreSummary score={score.data} maxTotal={history.data?.max_total ?? null} />}
+
+      <section aria-labelledby="history-heading">
+        <h2 id="history-heading">Score over time</h2>
+        {history.loading && !history.data && <LoadingState label="score history" shape="chart" />}
+        {history.error && <ErrorState error={history.error} onRetry={history.reload} />}
+        {history.data && <ScoreHistoryChart history={history.data} alerts={alertItems} />}
+      </section>
 
       {observations.loading && !observations.data && <LoadingState label="readings" shape="charts" />}
       {observations.error && <ErrorState error={observations.error} onRetry={observations.reload} />}

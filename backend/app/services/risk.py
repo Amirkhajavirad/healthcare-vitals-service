@@ -1,6 +1,8 @@
-"""Read the latest reading of each scored vital from the database."""
+"""Read scored vital readings from the database."""
 
 from collections.abc import Sequence
+from datetime import datetime
+from decimal import Decimal
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -11,6 +13,20 @@ from app.fhir.vitals import BP_PANEL
 from app.scoring import Reading
 
 _KEY_BY_CODE = {vital.code: vital.key for vital in SCORED_VITALS}
+
+
+def _to_reading(
+    code: str, effective_at: datetime, value: Decimal | None, systolic: Decimal | None
+) -> tuple[str, Reading] | None:
+    """(vital key, Reading) for one observation row, or None if it has nothing to score.
+
+    Shared by both queries below, so the current score and the score history
+    always read the database the same way.
+    """
+    raw = systolic if code == BP_PANEL else value  # BP panel: score the systolic part
+    if raw is None:
+        return None
+    return _KEY_BY_CODE[code], Reading(float(raw), effective_at)
 
 
 def latest_readings(
@@ -34,8 +50,22 @@ def latest_readings(
 
     result: dict[str, dict[str, Reading]] = {}
     for patient_id, code, effective_at, value, systolic in session.execute(stmt):
-        raw = systolic if code == BP_PANEL else value  # BP panel: score the systolic part
-        if raw is None:
-            continue
-        result.setdefault(patient_id, {})[_KEY_BY_CODE[code]] = Reading(float(raw), effective_at)
+        pair = _to_reading(code, effective_at, value, systolic)
+        if pair is not None:
+            result.setdefault(patient_id, {})[pair[0]] = pair[1]
     return result
+
+
+def patient_readings(session: Session, patient_id: str) -> list[tuple[str, Reading]]:
+    """Every scorable reading of ONE patient as (vital key, Reading), oldest first, in ONE query.
+
+    Ties on time are ordered by id, matching the tie-break of latest_readings().
+    """
+    obs = models.Observation
+    stmt = (
+        select(obs.code, obs.effective_at, obs.value, obs.systolic)
+        .where(obs.patient_id == patient_id, obs.code.in_(list(_KEY_BY_CODE)))
+        .order_by(obs.effective_at, obs.id)
+    )
+    pairs = (_to_reading(*row) for row in session.execute(stmt))
+    return [pair for pair in pairs if pair is not None]

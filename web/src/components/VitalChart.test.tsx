@@ -1,7 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
 import type { Alert } from "../api/types";
 import { CHARTS } from "../lib/fhir";
-import { VitalChart, alertMarkers } from "./VitalChart";
+import { alertMarkers } from "../lib/alerts";
+import { VitalChart } from "./VitalChart";
 
 const alert = (id: number, triggered_at: string): Alert => ({
   id, patient_id: "p1", level: "high", score: 8, status: "open",
@@ -33,19 +34,6 @@ describe("alertMarkers", () => {
 });
 
 describe("VitalChart text alternatives", () => {
-  beforeAll(() => {
-    // jsdom has no layout engine; the chart picture itself is not under test here.
-    vi.stubGlobal(
-      "ResizeObserver",
-      class {
-        observe() {}
-        unobserve() {}
-        disconnect() {}
-      },
-    );
-  });
-  afterAll(() => vi.unstubAllGlobals());
-
   it("mentions alert markers in the description, a text key and the data table", () => {
     const chart = CHARTS.find((c) => c.id === "heart_rate")!;
     render(<VitalChart chart={chart} points={points} alerts={[alert(7, "2026-12-01T12:00:00Z")]} />);

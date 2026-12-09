@@ -23,6 +23,7 @@ raises alerts, and exposes everything through a REST API and a React + TypeScrip
 | React + TypeScript dashboard (patient list, patient detail with charts, alert acknowledge) | ✅ built (week 3) |
 | Frontend tests (Vitest) and frontend CI job | ✅ built (week 3) |
 | Dashboard redesign: design tokens, dark/light theme, summary cards, search/filter/sort, vital tiles, score gauge | ✅ built |
+| Score history endpoint and "Score over time" chart with threshold lines and alert markers | ✅ built |
 | Screenshots and demo GIF | ⏳ to be added |
 
 Anything not marked ✅ does not exist yet.
@@ -42,6 +43,8 @@ Anything not marked ✅ does not exist yet.
   and level. Alerts can be acknowledged.
 - Query endpoints for patients (sorted by risk), observations (filter by code and time range, paginated),
   scores and alerts.
+- A score history: the score "as of" every reading time of a patient, computed with the same scoring
+  function and rules as the current score, plus the level thresholds and the maximum possible total.
 - A seed script that generates reproducible synthetic patients, some of whom deteriorate over time.
 - A dashboard: patients sorted by current risk (colour **and** text label), a patient page with a chart
   per vital, the score breakdown and alert history, and an Acknowledge button. Loading (skeleton
@@ -49,7 +52,8 @@ Anything not marked ✅ does not exist yet.
   - Patient list: summary cards (patients per level, open alerts, newest data time), a stacked bar of the
     risk distribution, search by patient id, level filter chips and sortable columns. All of it is
     computed in the browser from the `GET /patients` response.
-  - Patient page: a score ring with the level badge, a tile per vital (latest value, an up/down/flat
+  - Patient page: a score ring with the level badge, a "Score over time" step chart with dashed
+    Medium/High threshold lines (values from the API) and alert markers, a tile per vital (latest value, an up/down/flat
     arrow compared with the previous reading, and how much older the reading is than the patient's
     newest reading), and charts with markers at the times alerts were triggered.
   - Dark theme by default, a light theme, and a toggle. The first visit follows the operating system's
@@ -112,6 +116,7 @@ docker compose exec api python -m app.seed --patients 20 --seed 42 --reset
 
 curl.exe "http://localhost:8000/api/v1/patients"                       # sorted by risk, highest first
 curl.exe "http://localhost:8000/api/v1/patients/syn-004/score"         # latest score with breakdown
+curl.exe "http://localhost:8000/api/v1/patients/syn-004/score-history" # score after every reading time
 curl.exe "http://localhost:8000/api/v1/patients/syn-004/observations?code=8867-4&limit=5"
 curl.exe "http://localhost:8000/api/v1/alerts?status=open&severity=high"
 curl.exe -X POST "http://localhost:8000/api/v1/alerts/1/acknowledge"
@@ -129,6 +134,7 @@ deteriorate (profiles repeat in the order stable, stable, mild, deteriorating).
 | `GET /patients` | Patients sorted by current risk; `limit`, `offset` |
 | `GET /patients/{id}/observations` | FHIR Observations, newest first; filters `code`, `start`, `end` (inclusive); `limit`, `offset` |
 | `GET /patients/{id}/score` | Latest score and per-vital breakdown |
+| `GET /patients/{id}/score-history` | Score as of each distinct reading time, oldest first: `{time, total, level, complete}` per point, plus `thresholds` (`medium_min`, `high_min`), `max_total` and `total_points`; `limit` (default 500, max 1000, newest kept); 404 for an unknown patient |
 | `GET /alerts` | Filters `patient_id`, `severity` (medium/high), `status` (open/acknowledged); `limit`, `offset` |
 | `POST /alerts/{id}/acknowledge` | Acknowledge an alert (safe to repeat) |
 | `GET /health` | Liveness plus database check (503 if the database is down) |
@@ -238,9 +244,10 @@ The API must be running (`docker compose up -d db api`) for `npm run dev` to sho
   theme. A Vitest test (`web/src/test/contrast.test.ts`) checks every text/background pair the UI uses
   for at least 4.5:1, and non-text marks (bars, ring, chart lines, focus outline) for at least 3:1, in
   both themes.
-- **The score ring's maximum (15) is a frontend constant** (5 vitals × 3 points), used only to size the
-  ring. Levels and their thresholds always come from the API; thresholds live only in
-  `backend/app/config.py`.
+- **The frontend has no copy of any scoring number.** Levels come from the API; the threshold lines and
+  the score ring's maximum come from the score-history response, whose `max_total` is computed from the
+  band tables in `backend/app/config.py`. If the history request fails, the ring shows the number
+  without a fill.
 - **Times are shown in UTC** so the screen always matches the data.
 - **Stale responses are ignored.** The data hook aborts the previous request when the component goes away
   or the patient changes, so a slow old response cannot overwrite a newer one.
@@ -262,6 +269,11 @@ The API must be running (`docker compose up -d db api`) for `npm run dev` to sho
   including boundaries, missing and stale vitals, and a worsening-trend scenario.
 - **One query for "latest value of every vital for every patient"** using PostgreSQL `DISTINCT ON`,
   instead of one query per patient.
+- **Score history replays the real scoring function.** The patient's readings are loaded with one query,
+  oldest first; one pass keeps the latest reading per vital and calls `score_vitals` at each distinct
+  reading time, so stale and missing rules are identical to `/score` (a test checks that the last point
+  equals `/score`). Only the newest `limit` points are scored and returned. Trade-off: all of a patient's
+  readings are read into memory for each request, which is fine for this synthetic data volume.
 - **Score recomputed from the database on every change** instead of updated incrementally, so the result
   does not depend on the order in which observations arrive. Trade-off: slightly more work per ingest.
 - **Alert `triggered_at` (data time) is separate from `created_at` (system time)**, which matters for

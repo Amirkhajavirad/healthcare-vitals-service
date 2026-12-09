@@ -29,6 +29,26 @@ export interface Score {
   components: ScoreComponent[];
 }
 
+export interface ScoreHistoryPoint {
+  time: string;
+  total: number;
+  level: Level;
+  complete: boolean;
+}
+
+export interface ScoreHistory {
+  patient_id: string;
+  /** Lowest total for each level, from backend/app/config.py. Never hard-code these. */
+  thresholds: { medium_min: number; high_min: number };
+  /** Highest total the scoring can produce, computed by the backend from its config. */
+  max_total: number;
+  /** Distinct observation times in the database, before the limit. */
+  total_points: number;
+  limit: number;
+  /** Oldest first. */
+  points: ScoreHistoryPoint[];
+}
+
 export interface Alert {
   id: number;
   patient_id: string;

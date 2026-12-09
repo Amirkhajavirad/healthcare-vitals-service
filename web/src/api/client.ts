@@ -1,4 +1,4 @@
-import type { Alert, FhirObservation, Page, PatientSummary, Score } from "./types";
+import type { Alert, FhirObservation, Page, PatientSummary, Score, ScoreHistory } from "./types";
 
 // In development Vite proxies /api to the backend; in Docker nginx does.
 const BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? "/api/v1";
@@ -68,6 +68,10 @@ export function listPatients(signal?: AbortSignal): Promise<Page<PatientSummary>
 
 export function getScore(patientId: string, signal?: AbortSignal): Promise<Score> {
   return request(`/patients/${enc(patientId)}/score`, { signal });
+}
+
+export function getScoreHistory(patientId: string, signal?: AbortSignal): Promise<ScoreHistory> {
+  return request(`/patients/${enc(patientId)}/score-history?limit=500`, { signal });
 }
 
 export function listObservations(

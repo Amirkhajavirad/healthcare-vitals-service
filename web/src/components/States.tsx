@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export type SkeletonShape = "list" | "hero" | "charts" | "table";
+export type SkeletonShape = "list" | "hero" | "chart" | "charts" | "table";
 
 function SkeletonShapes({ shape }: { shape: SkeletonShape }) {
   switch (shape) {
@@ -20,6 +20,8 @@ function SkeletonShapes({ shape }: { shape: SkeletonShape }) {
       );
     case "hero":
       return <span className="skeleton skeleton-hero" />;
+    case "chart":
+      return <span className="skeleton skeleton-chart" />;
     case "charts":
       return (
         <>
