@@ -1,13 +1,15 @@
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
 import { getScore, listAlerts, listObservations } from "../api/client";
 import { AlertHistory } from "../components/AlertHistory";
-import { RiskBadge } from "../components/RiskBadge";
 import { ScoreBreakdown } from "../components/ScoreBreakdown";
+import { ScoreSummary } from "../components/ScoreSummary";
 import { EmptyState, ErrorState, LoadingState } from "../components/States";
 import { VitalChart } from "../components/VitalChart";
+import { VitalTiles } from "../components/VitalTiles";
 import { useApi } from "../hooks/useApi";
 import { CHARTS, toChartPoints } from "../lib/fhir";
+import { buildVitalTiles } from "../lib/trend";
 
 export function PatientDetailPage() {
   const { patientId = "" } = useParams();
@@ -28,25 +30,30 @@ function PatientDetail({ patientId }: { patientId: string }) {
   const observations = useApi(fetchObservations);
   const alerts = useApi(fetchAlerts);
 
+  const items = useMemo(() => observations.data?.items ?? [], [observations.data]);
+  const tiles = useMemo(() => buildVitalTiles(items), [items]);
+  const alertItems = alerts.data?.items ?? [];
+
   return (
     <>
       <p>
-        <Link to="/">← All patients</Link>
+        <Link to="/" className="back-link">
+          <span aria-hidden="true">←</span> All patients
+        </Link>
       </p>
-      <h1>
-        Patient {patientId} {score.data && <RiskBadge level={score.data.level} />}
-      </h1>
 
-      {score.loading && !score.data && <LoadingState label="score" />}
+      {score.loading && !score.data && <LoadingState label="score" shape="hero" />}
       {score.error && <ErrorState error={score.error} onRetry={score.reload} />}
-      {score.data && <ScoreBreakdown score={score.data} />}
+      {score.data && <ScoreSummary score={score.data} />}
+
+      {observations.loading && !observations.data && <LoadingState label="readings" shape="charts" />}
+      {observations.error && <ErrorState error={observations.error} onRetry={observations.reload} />}
+      {observations.data && tiles.length > 0 && <VitalTiles tiles={tiles} />}
 
       <section aria-labelledby="charts-heading">
         <h2 id="charts-heading">Vital signs over time</h2>
-        {observations.loading && !observations.data && <LoadingState label="readings" />}
-        {observations.error && <ErrorState error={observations.error} onRetry={observations.reload} />}
         {observations.data &&
-          (observations.data.items.length === 0 ? (
+          (items.length === 0 ? (
             <EmptyState title="No readings for this patient." />
           ) : (
             <div className="chart-grid">
@@ -54,14 +61,17 @@ function PatientDetail({ patientId }: { patientId: string }) {
                 <VitalChart
                   key={chart.id}
                   chart={chart}
-                  points={toChartPoints(observations.data?.items ?? [], chart)}
+                  points={toChartPoints(items, chart)}
+                  alerts={alertItems}
                 />
               ))}
             </div>
           ))}
       </section>
 
-      {alerts.loading && !alerts.data && <LoadingState label="alerts" />}
+      {score.data && <ScoreBreakdown score={score.data} />}
+
+      {alerts.loading && !alerts.data && <LoadingState label="alerts" shape="table" />}
       {alerts.error && <ErrorState error={alerts.error} onRetry={alerts.reload} />}
       {alerts.data && <AlertHistory alerts={alerts.data.items} onChanged={alerts.reload} />}
     </>

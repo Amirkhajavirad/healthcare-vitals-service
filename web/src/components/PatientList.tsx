@@ -1,49 +1,87 @@
 import { Link } from "react-router-dom";
 import type { PatientSummary } from "../api/types";
 import { formatTime } from "../lib/format";
+import { DEFAULT_SORT, describeSort, type SortKey, type SortState } from "../lib/patients";
 import { RiskBadge } from "./RiskBadge";
 
-export function PatientList({ patients }: { patients: PatientSummary[] }) {
+const COLUMNS: { key: SortKey; label: string }[] = [
+  { key: "id", label: "Patient" },
+  { key: "risk", label: "Risk" },
+  { key: "total", label: "Score" },
+  { key: "open_alerts", label: "Open alerts" },
+  { key: "as_of", label: "Latest reading" },
+];
+
+interface Props {
+  /** Rows, rendered in the order given (sorting is done by the caller). */
+  patients: PatientSummary[];
+  /** The order the rows are in; used for the caption and the column header state. */
+  sort?: SortState;
+  /** When given, column headers become buttons that ask for a new sort. */
+  onSort?: (key: SortKey) => void;
+}
+
+function SortHeader({ column, sort, onSort }: { column: (typeof COLUMNS)[number]; sort: SortState; onSort?: (key: SortKey) => void }) {
+  const active = sort.key === column.key;
+  const ariaSort = active ? (sort.direction === "asc" ? "ascending" : "descending") : "none";
+  if (!onSort) {
+    return <th scope="col">{column.label}</th>;
+  }
   return (
-    <div className="table-wrap">
-      <table>
-        <caption>Patients sorted by current risk (highest first)</caption>
-        <thead>
-          <tr>
-            <th scope="col">Patient</th>
-            <th scope="col">Risk</th>
-            <th scope="col">Score</th>
-            <th scope="col">Open alerts</th>
-            <th scope="col">Latest reading</th>
-          </tr>
-        </thead>
-        <tbody>
-          {patients.map((patient) => (
-            <tr key={patient.id}>
-              <th scope="row">
-                <Link to={`/patients/${encodeURIComponent(patient.id)}`}>{patient.id}</Link>
-              </th>
-              <td>
-                <RiskBadge level={patient.level} />
-              </td>
-              <td>
-                {patient.total}
-                {!patient.complete && (
-                  <span
-                    className="note"
-                    title="Some vitals are missing or too old to count, so this score may underestimate risk."
-                  >
-                    {" "}
-                    (incomplete)
-                  </span>
-                )}
-              </td>
-              <td>{patient.open_alerts}</td>
-              <td>{patient.as_of ? formatTime(patient.as_of) : "—"}</td>
+    <th scope="col" aria-sort={ariaSort}>
+      <button type="button" className="sort-button" onClick={() => onSort(column.key)}>
+        {column.label}
+        <span aria-hidden="true" className="sort-icon">
+          {active ? (sort.direction === "asc" ? "↑" : "↓") : "↕"}
+        </span>
+      </button>
+    </th>
+  );
+}
+
+export function PatientList({ patients, sort = DEFAULT_SORT, onSort }: Props) {
+  return (
+    <div className="card table-card">
+      <div className="table-wrap">
+        <table>
+          <caption>{describeSort(sort)}</caption>
+          <thead>
+            <tr>
+              {COLUMNS.map((column) => (
+                <SortHeader key={column.key} column={column} sort={sort} onSort={onSort} />
+              ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {patients.map((patient) => (
+              <tr key={patient.id}>
+                <th scope="row">
+                  <Link className="patient-link" to={`/patients/${encodeURIComponent(patient.id)}`}>
+                    {patient.id}
+                  </Link>
+                </th>
+                <td>
+                  <RiskBadge level={patient.level} />
+                </td>
+                <td className="tabular">
+                  {patient.total}
+                  {!patient.complete && (
+                    <span
+                      className="note"
+                      title="Some vitals are missing or too old to count, so this score may underestimate risk."
+                    >
+                      {" "}
+                      (incomplete)
+                    </span>
+                  )}
+                </td>
+                <td className="tabular">{patient.open_alerts}</td>
+                <td className="tabular">{patient.as_of ? formatTime(patient.as_of) : "—"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

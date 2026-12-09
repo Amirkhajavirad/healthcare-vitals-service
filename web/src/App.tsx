@@ -3,14 +3,12 @@ import { Layout } from "./components/Layout";
 import { PatientDetailPage } from "./pages/PatientDetailPage";
 import { PatientListPage } from "./pages/PatientListPage";
 
+// The page title ("Page not found") is shown by the Layout's top bar.
 function NotFound() {
   return (
-    <>
-      <h1>Page not found</h1>
-      <p>
-        <Link to="/">Back to the patient list</Link>
-      </p>
-    </>
+    <p>
+      <Link to="/">Back to the patient list</Link>
+    </p>
   );
 }
 

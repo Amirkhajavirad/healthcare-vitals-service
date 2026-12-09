@@ -22,6 +22,7 @@ raises alerts, and exposes everything through a REST API and a React + TypeScrip
 | Scoring, alerts (with acknowledge), query endpoints, seed generator | ✅ built (week 2) |
 | React + TypeScript dashboard (patient list, patient detail with charts, alert acknowledge) | ✅ built (week 3) |
 | Frontend tests (Vitest) and frontend CI job | ✅ built (week 3) |
+| Dashboard redesign: design tokens, dark/light theme, summary cards, search/filter/sort, vital tiles, score gauge | ✅ built |
 | Screenshots and demo GIF | ⏳ to be added |
 
 Anything not marked ✅ does not exist yet.
@@ -43,8 +44,17 @@ Anything not marked ✅ does not exist yet.
   scores and alerts.
 - A seed script that generates reproducible synthetic patients, some of whom deteriorate over time.
 - A dashboard: patients sorted by current risk (colour **and** text label), a patient page with a chart
-  per vital, the score breakdown and alert history, and an Acknowledge button. Loading, empty and error
-  states are handled.
+  per vital, the score breakdown and alert history, and an Acknowledge button. Loading (skeleton
+  placeholders), empty and error states are handled.
+  - Patient list: summary cards (patients per level, open alerts, newest data time), a stacked bar of the
+    risk distribution, search by patient id, level filter chips and sortable columns. All of it is
+    computed in the browser from the `GET /patients` response.
+  - Patient page: a score ring with the level badge, a tile per vital (latest value, an up/down/flat
+    arrow compared with the previous reading, and how much older the reading is than the patient's
+    newest reading), and charts with markers at the times alerts were triggered.
+  - Dark theme by default, a light theme, and a toggle. The first visit follows the operating system's
+    preference, and the choice is saved in `localStorage`. The Inter font is self-hosted
+    (`@fontsource/inter`), not loaded from a CDN.
 
 ## Architecture (current)
 
@@ -218,10 +228,19 @@ The API must be running (`docker compose up -d db api`) for `npm run dev` to sho
 
 - **Dashboard talks to one origin.** In development Vite proxies `/api`; in Docker nginx does. No CORS
   configuration is needed.
-- **Accessibility choices:** risk is always shown as text and a symbol as well as colour; badge colours
-  have at least 4.5:1 contrast; a skip link, visible keyboard focus, table captions and header scopes;
-  every chart has a one-sentence text description and a "view data as a table" alternative; the second
-  blood-pressure line is dashed so the two lines differ by pattern, not only by colour.
+- **Accessibility choices:** risk is always shown as text and a symbol as well as colour; a skip link,
+  visible keyboard focus, table captions and header scopes, `aria-sort` on sortable columns, pressed state
+  on filter chips; every chart has a one-sentence text description and a "view data as a table"
+  alternative (alert markers are listed as text too); the second blood-pressure line is dashed so the
+  two lines differ by pattern, not only by colour; trend arrows and the score ring have text
+  alternatives; animations and transitions are switched off under `prefers-reduced-motion`.
+- **Colour contrast is tested.** All colours are CSS variables in `web/src/styles.css`, one block per
+  theme. A Vitest test (`web/src/test/contrast.test.ts`) checks every text/background pair the UI uses
+  for at least 4.5:1, and non-text marks (bars, ring, chart lines, focus outline) for at least 3:1, in
+  both themes.
+- **The score ring's maximum (15) is a frontend constant** (5 vitals × 3 points), used only to size the
+  ring. Levels and their thresholds always come from the API; thresholds live only in
+  `backend/app/config.py`.
 - **Times are shown in UTC** so the screen always matches the data.
 - **Stale responses are ignored.** The data hook aborts the previous request when the component goes away
   or the patient changes, so a slow old response cannot overwrite a newer one.
@@ -271,8 +290,11 @@ The API must be running (`docker compose up -d db api`) for `npm run dev` to sho
 - Plausible-range validation rejects sensor or entry errors; it is not a clinical judgement.
 - The dashboard loads the 500 newest observations of a patient in one request and has no auto-refresh
   (reload the page to see new data).
-- The patient list shows up to 500 patients and has no search or filter.
-- Accessibility was designed in but has not been audited with a screen reader or an automated tool.
+- The patient list loads up to 500 patients; search, filters and sorting work on those in the browser.
+- A vital tile's age is measured against the patient's newest reading (the same "now" the scoring uses),
+  not against the wall clock.
+- Accessibility was designed in, and colour contrast of the design tokens is tested, but the pages have
+  not been audited with a screen reader or an automated tool such as axe.
 
 ## What I would do next
 

@@ -1,10 +1,63 @@
 import type { ReactNode } from "react";
 
-export function LoadingState({ label }: { label: string }) {
+export type SkeletonShape = "list" | "hero" | "charts" | "table";
+
+function SkeletonShapes({ shape }: { shape: SkeletonShape }) {
+  switch (shape) {
+    case "list":
+      return (
+        <>
+          <div className="skeleton-cards">
+            {Array.from({ length: 6 }, (_, i) => (
+              <span key={i} className="skeleton skeleton-card" />
+            ))}
+          </div>
+          <span className="skeleton skeleton-bar" />
+          {Array.from({ length: 6 }, (_, i) => (
+            <span key={i} className="skeleton skeleton-row" />
+          ))}
+        </>
+      );
+    case "hero":
+      return <span className="skeleton skeleton-hero" />;
+    case "charts":
+      return (
+        <>
+          <div className="skeleton-cards">
+            {Array.from({ length: 5 }, (_, i) => (
+              <span key={i} className="skeleton skeleton-card" />
+            ))}
+          </div>
+          <div className="chart-grid">
+            <span className="skeleton skeleton-chart" />
+            <span className="skeleton skeleton-chart" />
+          </div>
+        </>
+      );
+    case "table":
+      return (
+        <>
+          {Array.from({ length: 3 }, (_, i) => (
+            <span key={i} className="skeleton skeleton-row" />
+          ))}
+        </>
+      );
+  }
+}
+
+/**
+ * Placeholder shapes while data loads. Screen readers hear "Loading …" (the
+ * shapes themselves are hidden from them). The shimmer is switched off under
+ * prefers-reduced-motion.
+ */
+export function LoadingState({ label, shape = "table" }: { label: string; shape?: SkeletonShape }) {
   return (
-    <p role="status" className="state">
-      Loading {label}…
-    </p>
+    <div role="status" className="skeleton-group">
+      <span className="visually-hidden">Loading {label}…</span>
+      <div className="skeleton-group" aria-hidden="true">
+        <SkeletonShapes shape={shape} />
+      </div>
+    </div>
   );
 }
 

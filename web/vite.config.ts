@@ -12,5 +12,7 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     setupFiles: ["./src/test/setup.ts"],
+    // Let src/test/contrast.test.ts read the real stylesheet (CSS is stubbed out by default).
+    css: { include: [/styles\.css/] },
   },
 });

@@ -38,6 +38,7 @@ export function AlertHistory({ alerts, onChanged }: Props) {
       {alerts.length === 0 ? (
         <p className="state">No alerts for this patient.</p>
       ) : (
+        <div className="card table-card">
         <div className="table-wrap">
           <table>
             <caption>Alerts, newest first</caption>
@@ -79,6 +80,7 @@ export function AlertHistory({ alerts, onChanged }: Props) {
               ))}
             </tbody>
           </table>
+        </div>
         </div>
       )}
     </section>

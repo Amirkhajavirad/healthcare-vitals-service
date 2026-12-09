@@ -61,6 +61,36 @@ beforeEach(() => {
 });
 
 describe("PatientDetailPage", () => {
+  it("shows the score gauge and the latest-vitals tiles with a trend", async () => {
+    const earlier: FhirObservation = {
+      ...reading,
+      id: "o0",
+      effectiveDateTime: "2026-12-01T10:00:00Z",
+      valueQuantity: { ...reading.valueQuantity!, value: 100 },
+    };
+    mockedScore.mockResolvedValue(score);
+    mockedObservations.mockResolvedValue({ items: [reading, earlier], total: 2, limit: 500, offset: 0 });
+    mockedAlerts.mockResolvedValue({ items: [alert], total: 1, limit: 100, offset: 0 });
+    renderPage();
+
+    expect(
+      await screen.findByRole("img", { name: "Score 8 out of a possible 15. Risk level: High." }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/1 of 2 vitals scored/)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Latest vitals" })).toBeInTheDocument();
+    expect(screen.getByText(/up from 100 \/min/)).toBeInTheDocument();
+    expect(screen.getByText(/newest reading$/)).toBeInTheDocument();
+  });
+
+  it("shows skeleton loaders with screen-reader text while loading", () => {
+    mockedScore.mockReturnValue(new Promise(() => {}));
+    mockedObservations.mockReturnValue(new Promise(() => {}));
+    mockedAlerts.mockReturnValue(new Promise(() => {}));
+    renderPage();
+    const statuses = screen.getAllByRole("status").map((s) => s.textContent);
+    expect(statuses).toEqual(["Loading score…", "Loading readings…", "Loading alerts…"]);
+  });
+
   it("shows the score breakdown, the charts and the alert history", async () => {
     mockedScore.mockResolvedValue(score);
     mockedObservations.mockResolvedValue({ items: [reading], total: 1, limit: 500, offset: 0 });
