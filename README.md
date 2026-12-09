@@ -10,7 +10,7 @@
 
 A portfolio backend that ingests synthetic vital-sign measurements shaped like FHIR `Observation`
 resources, validates them strictly, stores them in PostgreSQL, computes a simple deterioration score,
-raises alerts, and exposes everything through a REST API.
+raises alerts, and exposes everything through a REST API and a React + TypeScript dashboard.
 
 ## Project status
 
@@ -20,7 +20,9 @@ raises alerts, and exposes everything through a REST API.
 | PostgreSQL schema + Alembic migration | ✅ built (week 1) |
 | `POST /observations`, `POST /observations/batch`, `GET /health` | ✅ built (week 1) |
 | Scoring, alerts (with acknowledge), query endpoints, seed generator | ✅ built (week 2) |
-| React dashboard, screenshots, demo GIF | ⏳ week 3 |
+| React + TypeScript dashboard (patient list, patient detail with charts, alert acknowledge) | ✅ built (week 3) |
+| Frontend tests (Vitest) and frontend CI job | ✅ built (week 3) |
+| Screenshots and demo GIF | ⏳ to be added |
 
 Anything not marked ✅ does not exist yet.
 
@@ -40,11 +42,15 @@ Anything not marked ✅ does not exist yet.
 - Query endpoints for patients (sorted by risk), observations (filter by code and time range, paginated),
   scores and alerts.
 - A seed script that generates reproducible synthetic patients, some of whom deteriorate over time.
+- A dashboard: patients sorted by current risk (colour **and** text label), a patient page with a chart
+  per vital, the score breakdown and alert history, and an Acknowledge button. Loading, empty and error
+  states are handled.
 
 ## Architecture (current)
 
 ```mermaid
 flowchart LR
+    browser["React dashboard<br/>(web/, served by nginx)"] -->|"/api/v1"| api
     client["Client / curl"] -->|"FHIR-style JSON"| api["FastAPI<br/>/api/v1"]
     api --> val["Pydantic validation<br/>(app/fhir)"]
     val --> ing["Ingestion service<br/>INSERT ... ON CONFLICT"]
@@ -63,8 +69,10 @@ Requires Docker Desktop.
 docker compose up --build
 ```
 
+- Dashboard: http://localhost:3000
 - API: http://localhost:8000 — interactive docs: http://localhost:8000/docs
-- Migrations are applied automatically on start.
+- Migrations are applied automatically on start. The database starts empty: seed it (below) to see data
+  in the dashboard.
 
 ### Try it with curl
 
@@ -190,7 +198,35 @@ The test suite refuses to run unless the database name ends in `_test` (it trunc
 CI (GitHub Actions) runs: ruff, ruff format check, mypy, pytest with coverage against a Postgres
 service container, and a Docker image build.
 
+### Dashboard development
+
+Requires Node.js (LTS).
+
+```bash
+cd web
+npm install          # first time only; creates/updates package-lock.json
+npm run dev          # http://localhost:5173, forwards /api to the backend on :8000
+npm test             # Vitest component and API-client tests
+npm run lint         # eslint
+npm run typecheck    # tsc
+npm run build
+```
+
+The API must be running (`docker compose up -d db api`) for `npm run dev` to show data.
+
 ## Design decisions and trade-offs
+
+- **Dashboard talks to one origin.** In development Vite proxies `/api`; in Docker nginx does. No CORS
+  configuration is needed.
+- **Accessibility choices:** risk is always shown as text and a symbol as well as colour; badge colours
+  have at least 4.5:1 contrast; a skip link, visible keyboard focus, table captions and header scopes;
+  every chart has a one-sentence text description and a "view data as a table" alternative; the second
+  blood-pressure line is dashed so the two lines differ by pattern, not only by colour.
+- **Times are shown in UTC** so the screen always matches the data.
+- **Stale responses are ignored.** The data hook aborts the previous request when the component goes away
+  or the patient changes, so a slow old response cannot overwrite a newer one.
+- **A typed API client** with one `ApiError` type: server messages (404, 409, 422) are shown to the user,
+  and an unreachable server is reported as a clear message instead of a crash.
 
 - **Strict FHIR subset (`extra="forbid"`).** Unknown fields are rejected, so what is validated is exactly
   what is stored. Trade-off: real-world FHIR resources with extra fields would need this relaxed.
@@ -233,3 +269,17 @@ service container, and a Docker image build.
 - A patient nobody has measured for days is still scored from their last readings; use `as_of` to see
   how old the data is.
 - Plausible-range validation rejects sensor or entry errors; it is not a clinical judgement.
+- The dashboard loads the 500 newest observations of a patient in one request and has no auto-refresh
+  (reload the page to see new data).
+- The patient list shows up to 500 patients and has no search or filter.
+- Accessibility was designed in but has not been audited with a screen reader or an automated tool.
+
+## What I would do next
+
+- Authentication and per-role access.
+- Auto-refresh or server-sent events so the dashboard updates when new readings arrive.
+- An alert suppression window and automatic closing of lower-level alerts when a higher one opens.
+- Unit conversion (for example °F to °C) at ingestion.
+- A concurrency test for ingestion, and load measurements with a script before quoting any performance
+  number.
+- An automated accessibility check (for example axe) in CI.
