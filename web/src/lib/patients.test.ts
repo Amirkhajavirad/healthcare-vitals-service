@@ -1,6 +1,7 @@
 import type { PatientSummary } from "../api/types";
 import {
   DEFAULT_SORT,
+  changedPatientIds,
   describeDistribution,
   describeSort,
   filterPatients,
@@ -104,5 +105,24 @@ describe("nextSort and describeSort", () => {
       "Risk distribution of 6 patients: 2 High, 3 Low, 1 Unknown.",
     );
     expect(describeDistribution({ high: 0, medium: 0, low: 0, unknown: 0 })).toBe("Risk distribution: no patients.");
+  });
+});
+
+describe("changedPatientIds", () => {
+  const before = [p("a", "low", 1, 0, "2026-12-01T10:00:00Z"), p("b", "high", 8, 1, "2026-12-01T10:00:00Z")];
+
+  it("finds nothing on the first load or when nothing changed", () => {
+    expect(changedPatientIds(null, before).size).toBe(0);
+    expect(changedPatientIds(before, before.map((x) => ({ ...x }))).size).toBe(0);
+  });
+
+  it("finds rows whose score, level, alerts or data time changed, and new patients", () => {
+    const after = [
+      p("a", "medium", 5, 0, "2026-12-01T10:00:00Z"),
+      p("b", "high", 8, 1, "2026-12-01T12:00:00Z"),
+      p("c", "low", 0, 0, null),
+    ];
+    expect([...changedPatientIds(before, after)].sort()).toEqual(["a", "b", "c"]);
+    expect([...changedPatientIds(before, [before[0], { ...before[1], open_alerts: 2 }])]).toEqual(["b"]);
   });
 });

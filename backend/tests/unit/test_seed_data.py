@@ -114,3 +114,19 @@ def test_rejects_bad_arguments() -> None:
         generate_series(0, seed=1)
     with pytest.raises(ValueError):
         generate_series(1, seed=1, hours=1)
+
+
+def test_seeded_series_is_unchanged_by_the_continuation_refactor() -> None:
+    """Fingerprints recorded BEFORE the generator was made endless (for the live replay):
+    existing databases seeded with the same arguments must get exactly the same data."""
+    import hashlib
+    import json
+
+    expected = {
+        (4, 42, 48): "90bef9694cf7456f4ae2506b361637c8711e742110383e2a4eadbb1de81b122d",
+        (20, 42, 48): "d3845a5125ab8368b0b8f4759fbd28438fa419d3643ff09a9e7c8fb50bb486d3",
+        (3, 7, 10): "4850c3f5dbcd9a6a82497df7e8f93c99a5cef7ea65262e76f9b47587871f6801",
+    }
+    for args, digest in expected.items():
+        data = json.dumps(generate_series(*args), sort_keys=True).encode()
+        assert hashlib.sha256(data).hexdigest() == digest, args

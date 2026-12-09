@@ -4,6 +4,7 @@ import { getScore, getScoreHistory, listAlerts, listObservations } from "../api/
 import { AlertHistory } from "../components/AlertHistory";
 import { ScoreBreakdown } from "../components/ScoreBreakdown";
 import { ScoreHistoryChart } from "../components/ScoreHistoryChart";
+import { UpdatedAt, useLiveRefreshMs } from "../components/Live";
 import { ScoreSummary } from "../components/ScoreSummary";
 import { EmptyState, ErrorState, LoadingState } from "../components/States";
 import { VitalChart } from "../components/VitalChart";
@@ -31,10 +32,16 @@ function PatientDetail({ patientId }: { patientId: string }) {
     [patientId],
   );
 
-  const score = useApi(fetchScore);
-  const observations = useApi(fetchObservations);
-  const alerts = useApi(fetchAlerts);
-  const history = useApi(fetchHistory);
+  // In live mode every part of the page polls the API on its own timer.
+  const refreshMs = useLiveRefreshMs();
+  const score = useApi(fetchScore, { refreshMs });
+  const observations = useApi(fetchObservations, { refreshMs });
+  const alerts = useApi(fetchAlerts, { refreshMs });
+  const history = useApi(fetchHistory, { refreshMs });
+  const updatedTimes = [score, observations, alerts, history].flatMap((part) =>
+    part.updatedAt === null ? [] : [part.updatedAt],
+  );
+  const updatedAt = updatedTimes.length > 0 ? Math.max(...updatedTimes) : null;
 
   const items = useMemo(() => observations.data?.items ?? [], [observations.data]);
   const tiles = useMemo(() => buildVitalTiles(items), [items]);
@@ -42,11 +49,12 @@ function PatientDetail({ patientId }: { patientId: string }) {
 
   return (
     <>
-      <p>
+      <div className="page-meta">
         <Link to="/" className="back-link">
           <span aria-hidden="true">←</span> All patients
         </Link>
-      </p>
+        <UpdatedAt time={updatedAt} />
+      </div>
 
       {score.loading && !score.data && <LoadingState label="score" shape="hero" />}
       {score.error && <ErrorState error={score.error} onRetry={score.reload} />}

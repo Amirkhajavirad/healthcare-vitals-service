@@ -15,3 +15,12 @@ export function formatShortTime(value: number): string {
   }
   return date.toISOString().slice(5, 16).replace("T", " ");
 }
+
+/** Wall-clock time in UTC with seconds, e.g. "12:00:05 UTC" (for "Updated ..." labels). */
+export function formatClock(value: number): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return "—";
+  }
+  return `${date.toISOString().slice(11, 19)} UTC`;
+}

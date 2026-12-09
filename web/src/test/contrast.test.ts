@@ -40,6 +40,10 @@ const PAIRS: [string, string, number][] = [
   ["sidebar-muted", "sidebar-bg", TEXT],
   ["sidebar-text", "sidebar-active", TEXT],
   ["chart-alert", "surface", TEXT],
+  ["text", "highlight", TEXT], // a changed row while it is highlighted
+  ["accent-text", "highlight", TEXT],
+  ["muted", "highlight", TEXT],
+  ["risk-low-fg", "bg", TEXT], // "Live" indicator text in the top bar
   ["focus", "bg", NON_TEXT],
   ["focus", "surface", NON_TEXT],
   ["focus", "sidebar-bg", NON_TEXT],

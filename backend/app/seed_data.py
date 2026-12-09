@@ -6,6 +6,11 @@ Reproducibility: every patient has their OWN random generator, seeded from
 (seed, patient index). So the same seed always gives the same data, and
 patient 3's data does not change when you ask for 20 patients instead of 5.
 
+Continuation (used by the live replay, app/simulate.py): each patient's generator
+can keep going past the seeded series. Drift stays at its end value, so a patient
+who deteriorated stays deteriorated, with fresh noise every step. Because the same
+generator continues, the continuation is also reproducible per seed.
+
 Profiles (assigned by patient index, so every run contains each kind):
   stable         : values wobble around a healthy baseline
   mild           : drifts to a borderline state in the second half
@@ -13,7 +18,10 @@ Profiles (assigned by patient index, so every run contains each kind):
 """
 
 import random
+from collections import deque
+from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
+from itertools import islice
 from typing import Any
 
 from app.fhir import vitals as v
@@ -69,8 +77,12 @@ def _quantity(value: float, unit_text: str, ucum: str) -> dict[str, Any]:
 
 def _patient_steps(
     index: int, seed: int, n_steps: int, end: datetime
-) -> list[list[dict[str, Any]]]:
-    """All observations of one patient, grouped by time step."""
+) -> Iterator[list[dict[str, Any]]]:
+    """One patient's observations, one time step at a time, WITHOUT an end.
+
+    Steps 0 .. n_steps-1 are the seeded series ending at `end`; later steps continue
+    every STEP_HOURS after `end`. Callers take as many steps as they need.
+    """
     rng = random.Random(seed * 100_003 + index)
     pid = patient_id(index)
     shift = SHIFTS[profile_for(index)]
@@ -82,8 +94,9 @@ def _patient_steps(
     base_sbp = rng.uniform(112, 135)
     pulse_pressure = rng.uniform(35, 50)
 
-    steps: list[list[dict[str, Any]]] = []
-    for step in range(n_steps):
+    step = -1
+    while True:
+        step += 1
         when = end - timedelta(hours=STEP_HOURS * (n_steps - 1 - step))
         fraction = step / (n_steps - 1) if n_steps > 1 else 1.0
         drift = min(max((fraction - DRIFT_STARTS_AT) / (1 - DRIFT_STARTS_AT), 0.0), 1.0)
@@ -100,7 +113,7 @@ def _patient_steps(
         dbp = round(min(max(sbp - pulse_pressure, 20), sbp - 1))
 
         tag = f"{pid}-{{}}-{step:03d}"
-        steps.append(
+        yield (
             [
                 _observation(
                     tag.format("hr"),
@@ -153,7 +166,12 @@ def _patient_steps(
                 ),
             ]
         )
-    return steps
+
+
+def _n_steps(hours: int) -> int:
+    if hours < STEP_HOURS:
+        raise ValueError(f"hours must be at least {STEP_HOURS}")
+    return hours // STEP_HOURS + 1
 
 
 def generate_series(
@@ -162,11 +180,36 @@ def generate_series(
     """Return a list of time steps; each step holds all observations at that time."""
     if n_patients < 1:
         raise ValueError("n_patients must be at least 1")
-    if hours < STEP_HOURS:
-        raise ValueError(f"hours must be at least {STEP_HOURS}")
-    n_steps = hours // STEP_HOURS + 1
-    per_patient = [_patient_steps(i, seed, n_steps, end) for i in range(n_patients)]
+    n_steps = _n_steps(hours)
+    per_patient = [
+        list(islice(_patient_steps(i, seed, n_steps, end), n_steps)) for i in range(n_patients)
+    ]
     return [
         [obs for patient_steps in per_patient for obs in patient_steps[step]]
         for step in range(n_steps)
     ]
+
+
+def patient_steps(
+    index: int, seed: int, hours: int = 48, end: datetime = DEFAULT_END
+) -> Iterator[list[dict[str, Any]]]:
+    """One patient's steps from the start of the seeded series, without an end."""
+    return _patient_steps(index, seed, _n_steps(hours), end)
+
+
+def continue_series(
+    n_patients: int, seed: int, hours: int = 48, end: datetime = DEFAULT_END
+) -> Iterator[list[dict[str, Any]]]:
+    """The steps AFTER generate_series(n_patients, seed, hours, end), without an end.
+
+    The first step is at `end + STEP_HOURS`. Pass the same arguments as the seed
+    run so the continuation matches the data already in the database.
+    """
+    if n_patients < 1:
+        raise ValueError("n_patients must be at least 1")
+    n_steps = _n_steps(hours)
+    generators = [_patient_steps(i, seed, n_steps, end) for i in range(n_patients)]
+    for generator in generators:
+        deque(islice(generator, n_steps), maxlen=0)  # skip the seeded steps
+    while True:
+        yield [obs for generator in generators for obs in next(generator)]

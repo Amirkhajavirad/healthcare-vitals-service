@@ -115,3 +115,30 @@ export function describeDistribution(counts: Record<Level, number>): string {
   );
   return `Risk distribution of ${total} patients: ${parts.join(", ")}.`;
 }
+
+/**
+ * Ids of patients whose row changed between two loads of the list (new patients count
+ * as changed). Nothing is "changed" on the first load.
+ */
+export function changedPatientIds(
+  previous: readonly PatientSummary[] | null,
+  next: readonly PatientSummary[],
+): Set<string> {
+  const changed = new Set<string>();
+  if (previous === null) return changed;
+  const before = new Map(previous.map((patient) => [patient.id, patient]));
+  for (const patient of next) {
+    const old = before.get(patient.id);
+    if (
+      !old ||
+      old.level !== patient.level ||
+      old.total !== patient.total ||
+      old.complete !== patient.complete ||
+      old.as_of !== patient.as_of ||
+      old.open_alerts !== patient.open_alerts
+    ) {
+      changed.add(patient.id);
+    }
+  }
+  return changed;
+}

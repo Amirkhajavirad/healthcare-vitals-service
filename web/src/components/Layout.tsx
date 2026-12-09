@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { pageTitle } from "../lib/pageTitle";
+import { LiveProvider, LiveToggle } from "./Live";
 import { ThemeToggle } from "./ThemeToggle";
 
 export const DATA_NOTICE = "Synthetic data only, not a medical device, not clinically validated";
@@ -14,7 +15,7 @@ export function Layout({ children }: { children: ReactNode }) {
   }, [title]);
 
   return (
-    <>
+    <LiveProvider>
       <a className="skip-link" href="#main">
         Skip to main content
       </a>
@@ -53,9 +54,12 @@ export function Layout({ children }: { children: ReactNode }) {
         <div className="content">
           <header className="topbar">
             <h1 className="page-title">{title}</h1>
-            <p className="notice-chip">
-              <span aria-hidden="true">⚠</span> {DATA_NOTICE}
-            </p>
+            <div className="topbar-actions">
+              <LiveToggle />
+              <p className="notice-chip">
+                <span aria-hidden="true">⚠</span> {DATA_NOTICE}
+              </p>
+            </div>
           </header>
           <main id="main" className="page" tabIndex={-1}>
             {children}
@@ -68,6 +72,6 @@ export function Layout({ children }: { children: ReactNode }) {
           </footer>
         </div>
       </div>
-    </>
+    </LiveProvider>
   );
 }

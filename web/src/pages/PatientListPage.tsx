@@ -1,21 +1,47 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { listPatients } from "../api/client";
-import type { Level } from "../api/types";
+import type { Level, PatientSummary } from "../api/types";
+import { UpdatedAt, useLiveRefreshMs } from "../components/Live";
 import { PatientFilters } from "../components/PatientFilters";
 import { PatientList } from "../components/PatientList";
 import { RiskDistribution } from "../components/RiskDistribution";
 import { EmptyState, ErrorState, LoadingState } from "../components/States";
 import { SummaryCards } from "../components/SummaryCards";
 import { useApi } from "../hooks/useApi";
-import { DEFAULT_SORT, filterPatients, nextSort, sortPatients, summarize, type SortKey } from "../lib/patients";
+import {
+  DEFAULT_SORT,
+  changedPatientIds,
+  filterPatients,
+  nextSort,
+  sortPatients,
+  summarize,
+  type SortKey,
+} from "../lib/patients";
+
+/** How long a changed row stays highlighted after a live refresh. */
+const HIGHLIGHT_MS = 2500;
 
 export function PatientListPage() {
-  const { data, error, loading, reload } = useApi(listPatients);
+  const refreshMs = useLiveRefreshMs();
+  const { data, error, loading, reload, updatedAt } = useApi(listPatients, { refreshMs });
   const [query, setQuery] = useState("");
   const [levels, setLevels] = useState<ReadonlySet<Level>>(new Set());
   const [sort, setSort] = useState(DEFAULT_SORT);
 
   const patients = useMemo(() => data?.items ?? [], [data]);
+
+  // Compare each new response with the previous one to highlight rows that changed.
+  const previousItems = useRef<PatientSummary[] | null>(null);
+  const [changedIds, setChangedIds] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => {
+    if (!data) return;
+    const changed = changedPatientIds(previousItems.current, data.items);
+    previousItems.current = data.items;
+    if (changed.size === 0) return;
+    setChangedIds(changed);
+    const timer = setTimeout(() => setChangedIds(new Set()), HIGHLIGHT_MS);
+    return () => clearTimeout(timer);
+  }, [data]);
   const stats = useMemo(() => summarize(patients), [patients]);
   const visible = useMemo(
     () => sortPatients(filterPatients(patients, query, levels), sort),
@@ -58,9 +84,12 @@ export function PatientListPage() {
             <section aria-labelledby="patients-heading">
               <div className="section-head">
                 <h2 id="patients-heading">All patients</h2>
-                <p className="result-count" aria-live="polite">
-                  Showing {visible.length} of {data.total} patients
-                </p>
+                <div className="section-meta">
+                  <p className="result-count" aria-live="polite">
+                    Showing {visible.length} of {data.total} patients
+                  </p>
+                  <UpdatedAt time={updatedAt} />
+                </div>
               </div>
               <PatientFilters
                 query={query}
@@ -82,6 +111,7 @@ export function PatientListPage() {
                     patients={visible}
                     sort={sort}
                     onSort={(key: SortKey) => setSort((current) => nextSort(current, key))}
+                    changedIds={changedIds}
                   />
                 )}
               </div>

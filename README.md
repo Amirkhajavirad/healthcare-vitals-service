@@ -24,6 +24,8 @@ raises alerts, and exposes everything through a REST API and a React + TypeScrip
 | Frontend tests (Vitest) and frontend CI job | ✅ built (week 3) |
 | Dashboard redesign: design tokens, dark/light theme, summary cards, search/filter/sort, vital tiles, score gauge | ✅ built |
 | Score history endpoint and "Score over time" chart with threshold lines and alert markers | ✅ built |
+| Live replay simulator (`python -m app.simulate`, posts through the HTTP API) | ✅ built |
+| Dashboard live mode (polls the API every 5 seconds) | ✅ built |
 | Screenshots and demo GIF | ⏳ to be added |
 
 Anything not marked ✅ does not exist yet.
@@ -72,6 +74,7 @@ flowchart LR
     ing --> risk["Scoring + alert rule<br/>(app/scoring.py, app/config.py)"]
     risk --> db
     seed["Seed script<br/>(app/seed.py)"] --> ing
+    sim["Live replay<br/>(app/simulate.py)"] -->|"POST /observations/batch"| api
     alembic["Alembic migrations"] --> db
 ```
 
@@ -124,6 +127,48 @@ curl.exe -X POST "http://localhost:8000/api/v1/alerts/1/acknowledge"
 
 The same `--seed` always produces the same data. Patient `syn-004` is one of the patients generated to
 deteriorate (profiles repeat in the order stable, stable, mild, deteriorating).
+
+## Live demo
+
+A demo in which new synthetic readings arrive every few seconds and the dashboard updates itself.
+
+<!-- Screenshot / GIF placeholders: add the files and replace these lines. -->
+![Dashboard in live mode (placeholder)](docs/live-demo.gif)
+![Patient page with score over time (placeholder)](docs/patient-detail.png)
+
+```bash
+# 1. seed (the simulator continues THIS timeline, so remember the arguments)
+docker compose exec api python -m app.seed --patients 20 --seed 42 --reset
+
+# 2. start the replay; stop it with Ctrl+C
+docker compose exec api python -m app.simulate --patients 20 --seed 42 --interval 3
+```
+
+Then open http://localhost:3000 and switch **Live updates** on in the top bar.
+
+What it does:
+- **The simulator** (`backend/app/simulate.py`) generates the next 2-hour step of the same synthetic
+  patients, using the seed generator (`app/seed_data.py`), so the data is the same for the same `--seed`.
+  Every `--interval` seconds it sends one step for all patients to `POST /api/v1/observations/batch`,
+  the same public HTTP API any client uses (Python standard library `urllib`, no extra dependency).
+  The API validates, stores, scores and raises alerts as usual.
+- It **resumes** after the newest stored reading, so stopping and starting again does not resend steps.
+  Before sending, it checks that the stored data really is this `--seed`/`--hours` timeline and stops
+  with a message if it is not.
+- Options: `--api-url` (default `http://localhost:8000`), `--patients`, `--seed`, `--hours` (all three
+  must match the seed run), `--interval` seconds (default 3), `--steps` (default: run until Ctrl+C).
+- **The dashboard polls.** With Live updates on, the patient list and the patient page re-request their
+  data every 5 seconds (the next request only starts after the previous one finished, and polling pauses
+  while the browser tab is hidden). The top bar says "Live" or "Paused", each page shows
+  "Updated hh:mm:ss UTC", and patient rows that changed are marked "updated" for a moment.
+
+What it does **not** do:
+- No WebSocket or server push: the browser asks again every 5 seconds.
+- No real devices or real patients: the numbers are generated.
+- No fast-forwarding of time: each step is 2 hours of *synthetic* time, sent every few seconds. The
+  synthetic timeline therefore catches up with the real clock after a while (the seed ends on
+  2026-12-01 12:00 UTC). The API rejects readings more than 5 minutes in the future, so the simulator
+  then stops with a message; run the seed again with `--reset` to replay.
 
 ## API (all under `/api/v1`)
 
@@ -300,8 +345,12 @@ The API must be running (`docker compose up -d db api`) for `npm run dev` to sho
 - A patient nobody has measured for days is still scored from their last readings; use `as_of` to see
   how old the data is.
 - Plausible-range validation rejects sensor or entry errors; it is not a clinical judgement.
-- The dashboard loads the 500 newest observations of a patient in one request and has no auto-refresh
-  (reload the page to see new data).
+- The dashboard loads the 500 newest observations of a patient in one request. It refreshes only in
+  live mode, by polling every 5 seconds; each part of the patient page polls on its own timer, so the
+  parts can be a few seconds apart.
+- The simulator rebuilds the timeline from `--seed` and `--hours`. Before sending anything it checks
+  that the newest stored reading of the first patient is exactly what those arguments generate, and
+  refuses to start otherwise. Only that one patient is checked.
 - The patient list loads up to 500 patients; search, filters and sorting work on those in the browser.
 - A vital tile's age is measured against the patient's newest reading (the same "now" the scoring uses),
   not against the wall clock.
@@ -311,7 +360,7 @@ The API must be running (`docker compose up -d db api`) for `npm run dev` to sho
 ## What I would do next
 
 - Authentication and per-role access.
-- Auto-refresh or server-sent events so the dashboard updates when new readings arrive.
+- Server-sent events instead of polling, so the dashboard updates only when new readings arrive.
 - An alert suppression window and automatic closing of lower-level alerts when a higher one opens.
 - Unit conversion (for example °F to °C) at ingestion.
 - A concurrency test for ingestion, and load measurements with a script before quoting any performance

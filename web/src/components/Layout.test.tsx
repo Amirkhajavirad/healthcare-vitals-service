@@ -41,4 +41,11 @@ describe("Layout", () => {
     expect(within(nav).getByRole("link", { name: /patients/i })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("button", { name: /switch to (light|dark) theme/i })).toBeInTheDocument();
   });
+
+  it("has the live toggle in the top bar, paused by default", () => {
+    renderAt("/");
+    const header = screen.getByRole("banner");
+    expect(within(header).getByRole("button", { name: "Live updates" })).toHaveAttribute("aria-pressed", "false");
+    expect(within(header).getByRole("status")).toHaveTextContent("Paused");
+  });
 });

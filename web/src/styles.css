@@ -89,6 +89,7 @@
   --risk-unknown: #8b96ad;
   --risk-unknown-fg: #ccd3e0;
   --risk-unknown-bg: #283149;
+  --highlight: #23345e;
   --skeleton-base: #1a2440;
   --skeleton-shine: #24304f;
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
@@ -132,6 +133,7 @@
   --risk-unknown: #6b7489;
   --risk-unknown-fg: #3d4658;
   --risk-unknown-bg: #e7ebf2;
+  --highlight: #dfe7fd;
   --skeleton-base: #e6eaf2;
   --skeleton-shine: #f3f5fa;
   --shadow-sm: 0 1px 2px rgb(15 23 42 / 0.06);
@@ -214,6 +216,19 @@ code { font-size: 0.9em; background: var(--surface-2); padding: 0.1em 0.35em; bo
   background: var(--bg);
 }
 .page-title { font-size: var(--text-2xl); font-weight: var(--weight-bold); margin: 0; }
+.topbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+
+/* Live mode: the state is text + symbol; the pulsing dot is decoration (off under reduced motion). */
+.live { display: inline-flex; align-items: center; gap: var(--space-2); }
+.live-toggle { padding: var(--space-1) var(--space-3); }
+.live-toggle[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.live-indicator { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--muted); }
+.live-indicator.is-live { color: var(--risk-low-fg); }
+.live-indicator.is-live .live-symbol { animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.35; } }
+.updated-at { margin: 0; font-size: var(--text-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
+.page-meta { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
+.section-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-4); }
 
 .notice-chip {
   display: inline-flex; align-items: center; gap: var(--space-2); margin: 0;
@@ -312,6 +327,10 @@ thead th { color: var(--muted); font-size: var(--text-xs); font-weight: var(--we
 tbody th { font-weight: var(--weight-semibold); }
 tbody tr { transition: background-color var(--duration) var(--ease); }
 tbody tr:hover { background: var(--surface-2); }
+/* Live mode: a row that just changed fades from a highlight; the "updated" tag says it in text. */
+tbody tr.row-changed { animation: row-flash 2.5s var(--ease); }
+@keyframes row-flash { from { background: var(--highlight); } to { background: transparent; } }
+.changed-tag { margin-left: var(--space-2); font-size: var(--text-xs); font-weight: var(--weight-semibold); color: var(--accent-text); }
 tbody tr:last-child > * { border-bottom: none; }
 .table-card { padding: 0; overflow: hidden; }
 .table-card caption { padding: var(--space-4) var(--space-4) var(--space-3); }

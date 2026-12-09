@@ -1,7 +1,8 @@
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { ApiError, getScore, getScoreHistory, listAlerts, listObservations } from "../api/client";
 import type { Alert, FhirObservation, Score, ScoreHistory } from "../api/types";
+import { LiveProvider, LiveToggle } from "../components/Live";
 import { PatientDetailPage } from "./PatientDetailPage";
 
 vi.mock("../api/client", async (importOriginal) => {
@@ -164,5 +165,40 @@ describe("PatientDetailPage", () => {
     renderPage();
     const alerts = await screen.findAllByRole("alert");
     expect(alerts[0]).toHaveTextContent("Patient 'syn-004' not found");
+  });
+});
+
+describe("PatientDetailPage in live mode", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("refreshes score, history, readings and alerts every 5 seconds and shows when", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-09T12:00:00Z"));
+    mockedScore.mockResolvedValue(score);
+    mockedObservations.mockResolvedValue({ items: [reading], total: 1, limit: 500, offset: 0 });
+    mockedAlerts.mockResolvedValue({ items: [], total: 0, limit: 100, offset: 0 });
+    render(
+      <MemoryRouter initialEntries={["/patients/syn-004"]}>
+        <LiveProvider>
+          <LiveToggle />
+          <Routes>
+            <Route path="/patients/:patientId" element={<PatientDetailPage />} />
+          </Routes>
+        </LiveProvider>
+      </MemoryRouter>,
+    );
+    const step = async (ms: number) => {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(ms);
+      });
+    };
+    await step(0);
+    fireEvent.click(screen.getByRole("button", { name: "Live updates" }));
+    await step(0);
+    const before = [mockedScore, mockedHistory, mockedObservations, mockedAlerts].map((m) => m.mock.calls.length);
+    await step(5000);
+    const after = [mockedScore, mockedHistory, mockedObservations, mockedAlerts].map((m) => m.mock.calls.length);
+    expect(after).toEqual(before.map((n) => n + 1));
+    expect(screen.getByText("Updated 12:00:05 UTC")).toBeInTheDocument();
   });
 });

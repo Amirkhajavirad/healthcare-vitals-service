@@ -19,6 +19,8 @@ interface Props {
   sort?: SortState;
   /** When given, column headers become buttons that ask for a new sort. */
   onSort?: (key: SortKey) => void;
+  /** Rows that just changed (live mode): briefly highlighted and tagged "updated". */
+  changedIds?: ReadonlySet<string>;
 }
 
 function SortHeader({ column, sort, onSort }: { column: (typeof COLUMNS)[number]; sort: SortState; onSort?: (key: SortKey) => void }) {
@@ -39,7 +41,7 @@ function SortHeader({ column, sort, onSort }: { column: (typeof COLUMNS)[number]
   );
 }
 
-export function PatientList({ patients, sort = DEFAULT_SORT, onSort }: Props) {
+export function PatientList({ patients, sort = DEFAULT_SORT, onSort, changedIds }: Props) {
   return (
     <div className="card table-card">
       <div className="table-wrap">
@@ -54,11 +56,12 @@ export function PatientList({ patients, sort = DEFAULT_SORT, onSort }: Props) {
           </thead>
           <tbody>
             {patients.map((patient) => (
-              <tr key={patient.id}>
+              <tr key={patient.id} className={changedIds?.has(patient.id) ? "row-changed" : undefined}>
                 <th scope="row">
                   <Link className="patient-link" to={`/patients/${encodeURIComponent(patient.id)}`}>
                     {patient.id}
                   </Link>
+                  {changedIds?.has(patient.id) && <span className="changed-tag"> updated</span>}
                 </th>
                 <td>
                   <RiskBadge level={patient.level} />
