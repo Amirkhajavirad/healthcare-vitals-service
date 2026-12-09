@@ -25,6 +25,7 @@ from sqlalchemy.orm import Session
 from app import models
 from app.fhir import schemas as fhir
 from app.fhir.vitals import BP_PANEL, DIASTOLIC, SYSTOLIC
+from app.services.alerts import evaluate_patients
 
 
 class ContentConflictError(Exception):
@@ -108,5 +109,18 @@ def _ingest_one(session: Session, obs: fhir.Observation) -> IngestResult:
 def ingest_observations(
     session: Session, observations: Sequence[fhir.Observation]
 ) -> list[IngestResult]:
-    """Ingest in order. Does NOT commit; the caller commits once (all-or-nothing)."""
-    return [_ingest_one(session, obs) for obs in observations]
+    """Ingest in order, then re-score affected patients (this may create alerts).
+
+    Does NOT commit; the caller commits once, so observations AND alerts are
+    saved together or not at all.
+    """
+    results = [_ingest_one(session, obs) for obs in observations]
+    # Only patients that really received NEW data need re-scoring. Scoring is
+    # recomputed from the database each time, so arrival order does not matter.
+    changed = {
+        obs.patient_id
+        for obs, result in zip(observations, results, strict=True)
+        if result.status == "created"
+    }
+    evaluate_patients(session, changed)
+    return results

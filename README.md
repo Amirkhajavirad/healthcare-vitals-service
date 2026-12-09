@@ -5,10 +5,12 @@
 > ## ⚠️ Read this first
 > **Synthetic data only.** This project contains no real patient data and must never be used with any.
 > **Not a medical device.** Nothing here is clinically validated or suitable for patient care. The alert
-> (added in week 2) is a simplified early-warning score *inspired by* published scoring systems.
+> is a simplified early-warning score *inspired by* the NEWS2 chart (see "Scoring" below for exactly what
+> is and is not implemented).
 
 A portfolio backend that ingests synthetic vital-sign measurements shaped like FHIR `Observation`
-resources, validates them strictly, and stores them in PostgreSQL.
+resources, validates them strictly, stores them in PostgreSQL, computes a simple deterioration score,
+raises alerts, and exposes everything through a REST API.
 
 ## Project status
 
@@ -17,7 +19,7 @@ resources, validates them strictly, and stores them in PostgreSQL.
 | FHIR-style Observation validation | ✅ built (week 1) |
 | PostgreSQL schema + Alembic migration | ✅ built (week 1) |
 | `POST /observations`, `POST /observations/batch`, `GET /health` | ✅ built (week 1) |
-| Scoring, alerts, query endpoints, seed generator | ⏳ week 2 |
+| Scoring, alerts (with acknowledge), query endpoints, seed generator | ✅ built (week 2) |
 | React dashboard, screenshots, demo GIF | ⏳ week 3 |
 
 Anything not marked ✅ does not exist yet.
@@ -31,6 +33,13 @@ Anything not marked ✅ does not exist yet.
   content returns `409`.
 - Batch ingestion is all-or-nothing.
 - Interactive API docs (OpenAPI) at `/docs`.
+- Computes a transparent 0-3 points per vital score, with a per-vital breakdown, and flags when vitals
+  are missing or too old to count.
+- Creates an alert when a patient's level is medium or high; never two open alerts for the same patient
+  and level. Alerts can be acknowledged.
+- Query endpoints for patients (sorted by risk), observations (filter by code and time range, paginated),
+  scores and alerts.
+- A seed script that generates reproducible synthetic patients, some of whom deteriorate over time.
 
 ## Architecture (current)
 
@@ -40,6 +49,9 @@ flowchart LR
     api --> val["Pydantic validation<br/>(app/fhir)"]
     val --> ing["Ingestion service<br/>INSERT ... ON CONFLICT"]
     ing --> db[("PostgreSQL 16<br/>patients · observations · alerts")]
+    ing --> risk["Scoring + alert rule<br/>(app/scoring.py, app/config.py)"]
+    risk --> db
+    seed["Seed script<br/>(app/seed.py)"] --> ing
     alembic["Alembic migrations"] --> db
 ```
 
@@ -73,6 +85,69 @@ curl.exe -X POST http://localhost:8000/api/v1/observations -H "Content-Type: app
 
 curl.exe http://localhost:8000/api/v1/health
 ```
+
+### Seed synthetic patients, then explore
+
+```bash
+# 20 reproducible synthetic patients, 48 hours of readings each. --reset wipes the database first.
+docker compose exec api python -m app.seed --patients 20 --seed 42 --reset
+
+curl.exe "http://localhost:8000/api/v1/patients"                       # sorted by risk, highest first
+curl.exe "http://localhost:8000/api/v1/patients/syn-004/score"         # latest score with breakdown
+curl.exe "http://localhost:8000/api/v1/patients/syn-004/observations?code=8867-4&limit=5"
+curl.exe "http://localhost:8000/api/v1/alerts?status=open&severity=high"
+curl.exe -X POST "http://localhost:8000/api/v1/alerts/1/acknowledge"
+```
+
+The same `--seed` always produces the same data. Patient `syn-004` is one of the patients generated to
+deteriorate (profiles repeat in the order stable, stable, mild, deteriorating).
+
+## API (all under `/api/v1`)
+
+| Method and path | What it does |
+|---|---|
+| `POST /observations` | Ingest one Observation (201 created, 200 duplicate, 409 same id different content, 422 invalid) |
+| `POST /observations/batch` | Ingest up to 500 Observations, all-or-nothing |
+| `GET /patients` | Patients sorted by current risk; `limit`, `offset` |
+| `GET /patients/{id}/observations` | FHIR Observations, newest first; filters `code`, `start`, `end` (inclusive); `limit`, `offset` |
+| `GET /patients/{id}/score` | Latest score and per-vital breakdown |
+| `GET /alerts` | Filters `patient_id`, `severity` (medium/high), `status` (open/acknowledged); `limit`, `offset` |
+| `POST /alerts/{id}/acknowledge` | Acknowledge an alert (safe to repeat) |
+| `GET /health` | Liveness plus database check (503 if the database is down) |
+
+## Scoring (simplified, NOT clinically validated)
+
+Each vital maps to 0-3 points; the total gives the level. The bands live in one file,
+`backend/app/config.py`, with comments. They follow the Royal College of Physicians NEWS2 chart
+(SpO2 "Scale 1"); bands are half-open intervals so non-integer values never fall into a gap.
+
+| Vital | 3 | 2 | 1 | 0 | 1 | 2 | 3 |
+|---|---|---|---|---|---|---|---|
+| Respiratory rate (/min) | ≤8 | | 9-11 | 12-20 | | 21-24 | ≥25 |
+| Oxygen saturation (%) | ≤91 | 92-93 | 94-95 | ≥96 | | | |
+| Systolic BP (mmHg) | ≤90 | 91-100 | 101-110 | 111-219 | | | ≥220 |
+| Heart rate (/min) | ≤40 | | 41-50 | 51-90 | 91-110 | 111-130 | ≥131 |
+| Temperature (°C) | ≤35.0 | | 35.1-36.0 | 36.1-38.0 | 38.1-39.0 | ≥39.1 | |
+
+| Total | Level |
+|---|---|
+| 0-4 | low |
+| 5-6 | medium |
+| 7 or more | high |
+
+What is **not** implemented compared with NEWS2: level of consciousness, supplemental oxygen, SpO2
+Scale 2, and the "single parameter scoring 3" rule. The maximum possible total here is 15.
+
+Rules around the score:
+- **Missing vitals:** only the vitals present are scored, and the response says `complete: false` and
+  marks each missing vital. An incomplete score can **underestimate** risk.
+- **Stale vitals:** a reading more than 6 hours older than the patient's newest reading is shown but not
+  scored (status `stale`).
+- **"Now" is the patient's newest reading**, not the wall clock, so results are reproducible. The
+  response includes `as_of` so a UI can show how recent the data is.
+- **Alerts:** after new data arrives for a patient, the score is recomputed from the database. If the
+  level is medium or high and there is no open alert at that level, one is created. The database
+  enforces "one open alert per patient and level" with a partial unique index.
 
 ## Supported observations
 
@@ -128,6 +203,16 @@ service container, and a Docker image build.
 - **Rules enforced by Postgres, not only by Python:** foreign keys, check constraints, and a partial
   unique index that allows at most one *open* alert per patient and level (used from week 2).
 - **Atomic batches.** One transaction per request; any failure rolls back the whole batch.
+- **Scoring is a pure function** (no database, no clock), so every rule is unit-tested with plain numbers,
+  including boundaries, missing and stale vitals, and a worsening-trend scenario.
+- **One query for "latest value of every vital for every patient"** using PostgreSQL `DISTINCT ON`,
+  instead of one query per patient.
+- **Score recomputed from the database on every change** instead of updated incrementally, so the result
+  does not depend on the order in which observations arrive. Trade-off: slightly more work per ingest.
+- **Alert `triggered_at` (data time) is separate from `created_at` (system time)**, which matters for
+  backdated synthetic data.
+- **Seed data**: each patient has its own random generator derived from the seed, so one patient's data
+  does not change when you ask for more patients.
 - **Rows inserted one by one inside a transaction** (simple and readable) rather than one multi-row
   statement; batch size is capped at 500.
 
@@ -139,3 +224,12 @@ service container, and a Docker image build.
 - Numeric values are stored with 3 decimal places in the normalized columns (the stored JSON keeps the
   original number).
 - Patients are created automatically on first observation (acceptable for synthetic data only).
+- Alerts are per level: a patient going from medium to high gets a second (high) alert, and the medium
+  one stays open until acknowledged.
+- Acknowledging does not silence a patient: the next new reading that is still medium or high opens a
+  new alert (possible alert fatigue; a suppression window would address it).
+- `GET /patients` scores every patient before paging (needed to sort by risk). Fine for hundreds of
+  patients, not for millions.
+- A patient nobody has measured for days is still scored from their last readings; use `as_of` to see
+  how old the data is.
+- Plausible-range validation rejects sensor or entry errors; it is not a clinical judgement.

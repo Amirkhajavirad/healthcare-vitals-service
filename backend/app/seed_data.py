@@ -1,0 +1,172 @@
+"""Synthetic vital-sign series generator. Pure Python: no database.
+
+!!! SYNTHETIC DATA ONLY. These numbers are random, not real patients. !!!
+
+Reproducibility: every patient has their OWN random generator, seeded from
+(seed, patient index). So the same seed always gives the same data, and
+patient 3's data does not change when you ask for 20 patients instead of 5.
+
+Profiles (assigned by patient index, so every run contains each kind):
+  stable         : values wobble around a healthy baseline
+  mild           : drifts to a borderline state in the second half
+  deteriorating  : drifts to a clearly abnormal state in the second half
+"""
+
+import random
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+from app.fhir import vitals as v
+
+DEFAULT_END = datetime(2026, 12, 1, 12, 0, tzinfo=UTC)  # fixed => reproducible
+STEP_HOURS = 2
+PROFILES = ("stable", "stable", "mild", "deteriorating")
+
+# How far each vital moves by the END of the series, per profile
+# (heart rate, respiratory rate, SpO2, temperature, systolic BP).
+SHIFTS: dict[str, tuple[float, float, float, float, float]] = {
+    "stable": (0, 0, 0, 0, 0),
+    "mild": (30, 8, -3, 1.5, -20),
+    "deteriorating": (48, 14, -8, 2.2, -45),
+}
+DRIFT_STARTS_AT = 0.4  # fraction of the series after which drift begins
+
+# Standard deviation of the random noise per vital.
+NOISE = (2.0, 0.8, 0.5, 0.1, 3.0)
+
+
+def profile_for(index: int) -> str:
+    return PROFILES[index % len(PROFILES)]
+
+
+def patient_id(index: int) -> str:
+    return f"syn-{index + 1:03d}"
+
+
+def _clamp(value: float, code: str) -> float:
+    spec = v.VITAL_SPECS[code]
+    return min(max(value, spec.low), spec.high)
+
+
+def _observation(
+    obs_id: str, pid: str, when: datetime, code: str, display: str, **kwargs: Any
+) -> dict[str, Any]:
+    body: dict[str, Any] = {
+        "resourceType": "Observation",
+        "id": obs_id,
+        "status": "final",
+        "code": {"coding": [{"system": v.LOINC_SYSTEM, "code": code, "display": display}]},
+        "subject": {"reference": f"Patient/{pid}"},
+        "effectiveDateTime": when.isoformat().replace("+00:00", "Z"),
+    }
+    body.update(kwargs)
+    return body
+
+
+def _quantity(value: float, unit_text: str, ucum: str) -> dict[str, Any]:
+    return {"value": value, "unit": unit_text, "system": v.UCUM_SYSTEM, "code": ucum}
+
+
+def _patient_steps(
+    index: int, seed: int, n_steps: int, end: datetime
+) -> list[list[dict[str, Any]]]:
+    """All observations of one patient, grouped by time step."""
+    rng = random.Random(seed * 100_003 + index)
+    pid = patient_id(index)
+    shift = SHIFTS[profile_for(index)]
+
+    base_hr = rng.uniform(62, 82)
+    base_rr = rng.uniform(13, 18)
+    base_spo2 = rng.uniform(96.5, 99)
+    base_temp = rng.uniform(36.4, 37.1)
+    base_sbp = rng.uniform(112, 135)
+    pulse_pressure = rng.uniform(35, 50)
+
+    steps: list[list[dict[str, Any]]] = []
+    for step in range(n_steps):
+        when = end - timedelta(hours=STEP_HOURS * (n_steps - 1 - step))
+        fraction = step / (n_steps - 1) if n_steps > 1 else 1.0
+        drift = min(max((fraction - DRIFT_STARTS_AT) / (1 - DRIFT_STARTS_AT), 0.0), 1.0)
+
+        hr = round(_clamp(base_hr + shift[0] * drift + rng.gauss(0, NOISE[0]), v.HEART_RATE))
+        rr = round(_clamp(base_rr + shift[1] * drift + rng.gauss(0, NOISE[1]), v.RESPIRATORY_RATE))
+        spo2 = round(
+            _clamp(base_spo2 + shift[2] * drift + rng.gauss(0, NOISE[2]), v.OXYGEN_SATURATION)
+        )
+        temp = round(
+            _clamp(base_temp + shift[3] * drift + rng.gauss(0, NOISE[3]), v.BODY_TEMPERATURE), 1
+        )
+        sbp = round(_clamp(base_sbp + shift[4] * drift + rng.gauss(0, NOISE[4]), v.SYSTOLIC))
+        dbp = round(min(max(sbp - pulse_pressure, 20), sbp - 1))
+
+        tag = f"{pid}-{{}}-{step:03d}"
+        steps.append(
+            [
+                _observation(
+                    tag.format("hr"),
+                    pid,
+                    when,
+                    v.HEART_RATE,
+                    "Heart rate",
+                    valueQuantity=_quantity(hr, "beats/minute", "/min"),
+                ),
+                _observation(
+                    tag.format("rr"),
+                    pid,
+                    when,
+                    v.RESPIRATORY_RATE,
+                    "Respiratory rate",
+                    valueQuantity=_quantity(rr, "breaths/minute", "/min"),
+                ),
+                _observation(
+                    tag.format("spo2"),
+                    pid,
+                    when,
+                    v.OXYGEN_SATURATION,
+                    "Oxygen saturation",
+                    valueQuantity=_quantity(spo2, "%", "%"),
+                ),
+                _observation(
+                    tag.format("temp"),
+                    pid,
+                    when,
+                    v.BODY_TEMPERATURE,
+                    "Body temperature",
+                    valueQuantity=_quantity(temp, "degree Celsius", "Cel"),
+                ),
+                _observation(
+                    tag.format("bp"),
+                    pid,
+                    when,
+                    v.BP_PANEL,
+                    "Blood pressure panel",
+                    component=[
+                        {
+                            "code": {"coding": [{"system": v.LOINC_SYSTEM, "code": v.SYSTOLIC}]},
+                            "valueQuantity": _quantity(sbp, "mmHg", "mm[Hg]"),
+                        },
+                        {
+                            "code": {"coding": [{"system": v.LOINC_SYSTEM, "code": v.DIASTOLIC}]},
+                            "valueQuantity": _quantity(dbp, "mmHg", "mm[Hg]"),
+                        },
+                    ],
+                ),
+            ]
+        )
+    return steps
+
+
+def generate_series(
+    n_patients: int, seed: int, hours: int = 48, end: datetime = DEFAULT_END
+) -> list[list[dict[str, Any]]]:
+    """Return a list of time steps; each step holds all observations at that time."""
+    if n_patients < 1:
+        raise ValueError("n_patients must be at least 1")
+    if hours < STEP_HOURS:
+        raise ValueError(f"hours must be at least {STEP_HOURS}")
+    n_steps = hours // STEP_HOURS + 1
+    per_patient = [_patient_steps(i, seed, n_steps, end) for i in range(n_patients)]
+    return [
+        [obs for patient_steps in per_patient for obs in patient_steps[step]]
+        for step in range(n_steps)
+    ]

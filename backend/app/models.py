@@ -76,7 +76,12 @@ class Alert(Base):
     level: Mapped[str] = mapped_column(String(8))  # "medium" | "high"
     score: Mapped[int] = mapped_column(Integer)
     status: Mapped[str] = mapped_column(String(16), server_default=text("'open'"))
+    # created_at = when the SYSTEM made the alert; triggered_at = the DATA time
+    # (newest reading) that caused it. They differ for backdated/synthetic data.
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    triggered_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
     acknowledged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     __table_args__ = (

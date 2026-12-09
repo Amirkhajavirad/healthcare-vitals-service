@@ -6,9 +6,11 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
-from app.db import engine
+from app.db import engine, get_session
+from app.main import app
 from app.models import Observation, Patient
 from tests import factories as f
 
@@ -38,6 +40,23 @@ def test_openapi_and_docs_are_served(client: TestClient) -> None:
     assert "/api/v1/observations/batch" in paths
     assert "/api/v1/health" in paths
     assert client.get("/docs").status_code == 200
+
+
+class BrokenSession:
+    """Stands in for a database that is down (only used for the failure branch)."""
+
+    def execute(self, *args: Any, **kwargs: Any) -> None:
+        raise OperationalError("SELECT 1", {}, Exception("database is down"))
+
+
+def test_health_reports_503_when_database_is_down(client: TestClient) -> None:
+    app.dependency_overrides[get_session] = lambda: BrokenSession()
+    try:
+        response = client.get("/api/v1/health")
+    finally:
+        app.dependency_overrides.clear()
+    assert response.status_code == 503
+    assert response.json() == {"status": "degraded", "database": "down"}
 
 
 # ---------- single ingestion ----------

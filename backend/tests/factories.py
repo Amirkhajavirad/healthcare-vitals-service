@@ -90,3 +90,32 @@ def blood_pressure(
             },
         ],
     }
+
+
+# Ready-made "scenarios": each gives the SCORE shown in the comment (see config.py).
+LOW = {"hr": 72, "rr": 16, "spo2": 97, "temp": 36.8, "sbp": 120, "dbp": 80}  # total 0
+MEDIUM = {"hr": 95, "rr": 22, "spo2": 94, "temp": 38.3, "sbp": 120, "dbp": 80}  # 1+2+1+1+0 = 5
+HIGH = {"hr": 125, "rr": 28, "spo2": 89, "temp": 38.5, "sbp": 85, "dbp": 50}  # 2+3+3+1+3 = 12
+
+
+def vitals_set(
+    patient: str, tag: str, when: str, scenario: dict[str, float]
+) -> list[dict[str, Any]]:
+    """All five vitals for one patient at one time. `tag` keeps observation ids unique."""
+    return [
+        heart_rate(scenario["hr"], obs_id=f"{patient}-{tag}-hr", patient=patient, when=when),
+        respiratory_rate(scenario["rr"], obs_id=f"{patient}-{tag}-rr", patient=patient, when=when),
+        oxygen_saturation(
+            scenario["spo2"], obs_id=f"{patient}-{tag}-spo2", patient=patient, when=when
+        ),
+        body_temperature(
+            scenario["temp"], obs_id=f"{patient}-{tag}-temp", patient=patient, when=when
+        ),
+        blood_pressure(
+            scenario["sbp"],
+            scenario["dbp"],
+            obs_id=f"{patient}-{tag}-bp",
+            patient=patient,
+            when=when,
+        ),
+    ]
