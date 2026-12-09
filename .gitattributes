@@ -1,2 +1,3 @@
-# Auto detect text files and perform LF normalization
-* text=auto
+# Windows uses CRLF line endings, Linux (Docker/CI) uses LF. Force LF in the repo
+# so shell commands and files behave the same everywhere.
+* text=auto eol=lf

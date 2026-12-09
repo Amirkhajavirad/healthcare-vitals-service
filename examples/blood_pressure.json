@@ -1,0 +1,14 @@
+{
+  "resourceType": "Observation",
+  "id": "demo-bp-001",
+  "status": "final",
+  "code": {"coding": [{"system": "http://loinc.org", "code": "85354-9", "display": "Blood pressure panel"}]},
+  "subject": {"reference": "Patient/demo-p1"},
+  "effectiveDateTime": "2026-01-15T10:00:00Z",
+  "component": [
+    {"code": {"coding": [{"system": "http://loinc.org", "code": "8480-6"}]},
+     "valueQuantity": {"value": 120, "unit": "mmHg", "system": "http://unitsofmeasure.org", "code": "mm[Hg]"}},
+    {"code": {"coding": [{"system": "http://loinc.org", "code": "8462-4"}]},
+     "valueQuantity": {"value": 80, "unit": "mmHg", "system": "http://unitsofmeasure.org", "code": "mm[Hg]"}}
+  ]
+}
