@@ -10,7 +10,10 @@ from app.fhir.schemas import Observation
 from app.scoring import Reading, score_vitals
 from app.seed_data import (
     DEFAULT_END,
+    DEMO_HOLD_BACK_HOURS,
     STEP_HOURS,
+    demo_series,
+    full_series,
     generate_series,
     patient_id,
     profile_for,
@@ -130,3 +133,44 @@ def test_seeded_series_is_unchanged_by_the_continuation_refactor() -> None:
     for args, digest in expected.items():
         data = json.dumps(generate_series(*args), sort_keys=True).encode()
         assert hashlib.sha256(data).hexdigest() == digest, args
+
+
+# ---------- demo seed and the endless series ----------
+
+
+def test_demo_series_is_the_default_series_without_its_last_24_hours() -> None:
+    full = generate_series(4, 42)
+    demo = demo_series(4, 42)
+    held_back = DEMO_HOLD_BACK_HOURS // STEP_HOURS
+    assert demo == full[:-held_back]  # same values and ids, only fewer steps
+    assert len(demo) == 25 - 12
+    assert demo[-1][0]["effectiveDateTime"] == "2026-11-30T12:00:00Z"  # 24 h before the end
+
+
+def test_demo_series_starts_everyone_below_medium_for_seed_42() -> None:
+    """The point of the demo: nobody has crossed a threshold yet when the replay starts."""
+    for pid_index in range(20):
+        pid = patient_id(pid_index)
+        result = score_patient_at_step(demo_series(20, 42)[-1], pid)
+        assert result.level == "low", pid
+
+
+@pytest.mark.parametrize("hours", [2, 10, 24])
+def test_demo_series_needs_more_than_24_hours(hours: int) -> None:
+    with pytest.raises(ValueError, match="needs hours greater than 24"):
+        demo_series(4, 42, hours=hours)
+
+
+def test_demo_series_with_26_hours_keeps_two_steps() -> None:
+    assert len(demo_series(2, 42, hours=26)) == 2
+
+
+def test_full_series_starts_with_the_seeded_steps_and_continues() -> None:
+    from itertools import islice
+
+    seeded = generate_series(3, 42)
+    steps = list(islice(full_series(3, 42), len(seeded) + 2))
+    assert steps[: len(seeded)] == seeded
+    assert steps[len(seeded)][0]["effectiveDateTime"] == "2026-12-01T14:00:00Z"
+    with pytest.raises(ValueError):
+        next(full_series(0, 42))

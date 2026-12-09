@@ -47,6 +47,6 @@ describe("UpdatedAt", () => {
     const { container, rerender } = render(<UpdatedAt time={null} />);
     expect(container).toBeEmptyDOMElement();
     rerender(<UpdatedAt time={Date.parse("2026-12-09T08:05:09Z")} />);
-    expect(screen.getByText("Updated 08:05:09 UTC")).toBeInTheDocument();
+    expect(screen.getByText("Last fetched 08:05:09 UTC")).toBeInTheDocument();
   });
 });

@@ -199,6 +199,6 @@ describe("PatientDetailPage in live mode", () => {
     await step(5000);
     const after = [mockedScore, mockedHistory, mockedObservations, mockedAlerts].map((m) => m.mock.calls.length);
     expect(after).toEqual(before.map((n) => n + 1));
-    expect(screen.getByText("Updated 12:00:05 UTC")).toBeInTheDocument();
+    expect(screen.getByText("Last fetched 12:00:05 UTC")).toBeInTheDocument();
   });
 });

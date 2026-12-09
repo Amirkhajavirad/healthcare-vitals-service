@@ -26,6 +26,7 @@ raises alerts, and exposes everything through a REST API and a React + TypeScrip
 | Score history endpoint and "Score over time" chart with threshold lines and alert markers | ✅ built |
 | Live replay simulator (`python -m app.simulate`, posts through the HTTP API) | ✅ built |
 | Dashboard live mode (polls the API every 5 seconds) | ✅ built |
+| Demo seed (`--demo`) that leaves the deterioration for the live replay | ✅ built |
 | Screenshots and demo GIF | ⏳ to be added |
 
 Anything not marked ✅ does not exist yet.
@@ -137,18 +138,34 @@ A demo in which new synthetic readings arrive every few seconds and the dashboar
 ![Patient page with score over time (placeholder)](docs/patient-detail.png)
 
 ```bash
-# 1. seed (the simulator continues THIS timeline, so remember the arguments)
-docker compose exec api python -m app.seed --patients 20 --seed 42 --reset
+# 1. demo seed: the usual 48-hour trajectory WITHOUT its last 24 hours
+docker compose exec api python -m app.seed --demo --patients 20 --seed 42 --hours 48 --reset
 
-# 2. start the replay; stop it with Ctrl+C
-docker compose exec api python -m app.simulate --patients 20 --seed 42 --interval 3
+# 2. replay with the SAME --patients, --seed and --hours; stop it with Ctrl+C
+docker compose exec api python -m app.simulate --patients 20 --seed 42 --hours 48 --interval 3
 ```
 
-Then open http://localhost:3000 and switch **Live updates** on in the top bar.
+Open http://localhost:3000 and switch **Live updates** on in the top bar *before* step 2, so you see the
+alerts open.
+
+**What you are watching is pre-generated.** The deterioration is the same trajectory the normal seed
+produces, released one 2-hour step at a time. Nothing reacts, learns or predicts:
+- `--demo` stores the trajectory without its last 24 hours (12 steps), which is where the drift of the
+  mild and deteriorating patients happens. With `--seed 42` every patient is still Low when the demo
+  starts (a test checks this). `--demo` needs `--hours` greater than 24 and refuses to run otherwise.
+- The simulator first sends those 12 held-back steps (about 36 seconds at the default 3-second
+  interval), so patients cross the Medium and High thresholds and the API opens alerts while you watch.
+  After that it continues the timeline as usual: every profile stays at its end state with new noise.
+- A test checks that a demo seed followed by the replay of the 12 held-back steps leaves the database
+  in the same state (patients, observations, alerts) as a normal seed.
+
+Without `--demo` the simulator works the same way, but the deterioration has already happened in the
+seeded data, so few new alerts open during the replay.
 
 What it does:
 - **The simulator** (`backend/app/simulate.py`) generates the next 2-hour step of the same synthetic
   patients, using the seed generator (`app/seed_data.py`), so the data is the same for the same `--seed`.
+  It sends the steps after the newest stored reading: after a demo seed, the held-back steps first.
   Every `--interval` seconds it sends one step for all patients to `POST /api/v1/observations/batch`,
   the same public HTTP API any client uses (Python standard library `urllib`, no extra dependency).
   The API validates, stores, scores and raises alerts as usual.
@@ -159,8 +176,11 @@ What it does:
   must match the seed run), `--interval` seconds (default 3), `--steps` (default: run until Ctrl+C).
 - **The dashboard polls.** With Live updates on, the patient list and the patient page re-request their
   data every 5 seconds (the next request only starts after the previous one finished, and polling pauses
-  while the browser tab is hidden). The top bar says "Live" or "Paused", each page shows
-  "Updated hh:mm:ss UTC", and patient rows that changed are marked "updated" for a moment.
+  while the browser tab is hidden). The top bar says "Live" or "Paused", and patient rows that changed
+  are marked "updated" for a moment.
+- **Two different times are shown.** "Last fetched hh:mm:ss UTC" is when the dashboard last got an
+  answer from the API (the real clock). Reading times ("Newest reading (data time)", the table, the
+  charts) are *synthetic* data times and move 2 hours per simulator step.
 
 What it does **not** do:
 - No WebSocket or server push: the browser asks again every 5 seconds.
@@ -339,7 +359,8 @@ The API must be running (`docker compose up -d db api`) for `npm run dev` to sho
 - Alerts are per level: a patient going from medium to high gets a second (high) alert, and the medium
   one stays open until acknowledged.
 - Acknowledging does not silence a patient: the next new reading that is still medium or high opens a
-  new alert (possible alert fatigue; a suppression window would address it).
+  new alert (possible alert fatigue; a suppression window would address it). In the live replay this
+  means an acknowledged alert reopens at the next step while the patient is still at that level.
 - `GET /patients` scores every patient before paging (needed to sort by risk). Fine for hundreds of
   patients, not for millions.
 - A patient nobody has measured for days is still scored from their last readings; use `as_of` to see

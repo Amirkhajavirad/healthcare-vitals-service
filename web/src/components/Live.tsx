@@ -53,8 +53,12 @@ export function LiveToggle() {
   );
 }
 
-/** "Updated 12:00:05 UTC": when the data on screen was last received. */
+/**
+ * "Last fetched 12:00:05 UTC": the real (wall-clock) time the dashboard last got an answer
+ * from the API. Not the time of the readings: those are synthetic data times, shown
+ * elsewhere as "newest reading", and move 2 hours per simulator step.
+ */
 export function UpdatedAt({ time }: { time: number | null }) {
   if (time === null) return null;
-  return <p className="updated-at">Updated {formatClock(time)}</p>;
+  return <p className="updated-at">Last fetched {formatClock(time)}</p>;
 }

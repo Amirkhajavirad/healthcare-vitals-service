@@ -65,6 +65,17 @@ def test_continued_observations_pass_the_api_validation() -> None:
             Observation.model_validate(raw)
 
 
+def test_after_a_demo_seed_the_replay_sends_the_held_back_steps_first() -> None:
+    from app.seed_data import demo_series
+
+    demo = demo_series(3, 42)
+    full = generate_series(3, 42)
+    newest_stored = datetime.fromisoformat(demo[-1][0]["effectiveDateTime"].replace("Z", "+00:00"))
+    replay = list(islice(next_steps(3, seed=42, after=newest_stored), 13))
+    assert [s.observations for s in replay[:12]] == full[len(demo) :]  # the held-back 24 hours
+    assert replay[12].time == DEFAULT_END + STEP  # then the usual continuation
+
+
 def test_steps_at_or_before_the_stored_newest_reading_are_skipped() -> None:
     (step,) = islice(next_steps(2, seed=42, after=DEFAULT_END + 2 * STEP), 1)
     assert step.time == DEFAULT_END + 3 * STEP

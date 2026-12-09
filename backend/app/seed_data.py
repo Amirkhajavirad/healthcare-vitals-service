@@ -11,6 +11,11 @@ can keep going past the seeded series. Drift stays at its end value, so a patien
 who deteriorated stays deteriorated, with fresh noise every step. Because the same
 generator continues, the continuation is also reproducible per seed.
 
+Demo seed (demo_series): the SAME trajectory, but the last DEMO_HOLD_BACK_HOURS are
+not stored. The live replay then sends those held-back steps first, so the drift
+(and the threshold crossings that open alerts) happens while the demo is watched.
+Nothing reacts or predicts: it is the pre-generated trajectory released step by step.
+
 Profiles (assigned by patient index, so every run contains each kind):
   stable         : values wobble around a healthy baseline
   mild           : drifts to a borderline state in the second half
@@ -18,7 +23,6 @@ Profiles (assigned by patient index, so every run contains each kind):
 """
 
 import random
-from collections import deque
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from itertools import islice
@@ -38,6 +42,10 @@ SHIFTS: dict[str, tuple[float, float, float, float, float]] = {
     "deteriorating": (48, 14, -8, 2.2, -45),
 }
 DRIFT_STARTS_AT = 0.4  # fraction of the series after which drift begins
+
+# A demo seed leaves out the last 24 hours of the trajectory (12 steps of 2 hours):
+# with the default 48 hours, that is the part where the drift happens.
+DEMO_HOLD_BACK_HOURS = 24
 
 # Standard deviation of the random noise per vital.
 NOISE = (2.0, 0.8, 0.5, 0.1, 3.0)
@@ -197,19 +205,33 @@ def patient_steps(
     return _patient_steps(index, seed, _n_steps(hours), end)
 
 
-def continue_series(
+def demo_series(
+    n_patients: int, seed: int, hours: int = 48, end: datetime = DEFAULT_END
+) -> list[list[dict[str, Any]]]:
+    """generate_series() WITHOUT its last DEMO_HOLD_BACK_HOURS (the live replay sends them).
+
+    Same patients, same values and same ids as generate_series(); only fewer steps.
+    """
+    if hours <= DEMO_HOLD_BACK_HOURS:
+        raise ValueError(
+            f"a demo seed needs hours greater than {DEMO_HOLD_BACK_HOURS} (got {hours}), "
+            f"because it holds back the last {DEMO_HOLD_BACK_HOURS} hours for the live replay"
+        )
+    held_back_steps = DEMO_HOLD_BACK_HOURS // STEP_HOURS
+    return generate_series(n_patients, seed, hours, end)[:-held_back_steps]
+
+
+def full_series(
     n_patients: int, seed: int, hours: int = 48, end: datetime = DEFAULT_END
 ) -> Iterator[list[dict[str, Any]]]:
-    """The steps AFTER generate_series(n_patients, seed, hours, end), without an end.
+    """All steps of all patients from the first seeded step on, without an end.
 
-    The first step is at `end + STEP_HOURS`. Pass the same arguments as the seed
-    run so the continuation matches the data already in the database.
+    The first steps equal generate_series(n_patients, seed, hours, end); after `end`
+    the series continues every STEP_HOURS. The live replay skips the steps that are
+    already stored. Pass the same arguments as the seed run.
     """
     if n_patients < 1:
         raise ValueError("n_patients must be at least 1")
-    n_steps = _n_steps(hours)
-    generators = [_patient_steps(i, seed, n_steps, end) for i in range(n_patients)]
-    for generator in generators:
-        deque(islice(generator, n_steps), maxlen=0)  # skip the seeded steps
+    generators = [patient_steps(i, seed, hours, end) for i in range(n_patients)]
     while True:
         yield [obs for generator in generators for obs in next(generator)]

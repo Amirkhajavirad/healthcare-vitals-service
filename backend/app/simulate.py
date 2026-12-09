@@ -6,6 +6,10 @@ Run it after seeding, with the same --patients, --seed and --hours as the seed r
 
     python -m app.simulate --patients 20 --seed 42 --interval 3
 
+After a demo seed (python -m app.seed --demo), the first ticks send the held-back end of
+the same trajectory, so the deterioration happens during the demo. Nothing reacts or
+predicts: the steps are pre-generated and released one per tick.
+
 Every tick it POSTs the next 2-hour step for all patients to /api/v1/observations/batch,
 exactly like any other client would. The API then scores the new readings and raises
 alerts as usual; the dashboard picks the changes up by polling.
@@ -31,7 +35,7 @@ from datetime import UTC, datetime
 from typing import Any, Protocol
 
 from app.fhir.schemas import MAX_CLOCK_SKEW
-from app.seed_data import DEFAULT_END, continue_series, patient_id, patient_steps
+from app.seed_data import DEFAULT_END, full_series, patient_id, patient_steps
 from app.settings import settings
 
 DEFAULT_API_URL = "http://localhost:8000"
@@ -62,10 +66,12 @@ def next_steps(
     after: datetime | None = None,
     end: datetime = DEFAULT_END,
 ) -> Iterator[Step]:
-    """The continuation of the seeded series, skipping steps at or before `after`."""
-    for observations in continue_series(n_patients, seed, hours, end):
+    """The steps after `after` (the newest stored reading), from the same trajectory as the
+    seed. With after=None, the steps after a full default seed (`end`)."""
+    start_after = end if after is None else after
+    for observations in full_series(n_patients, seed, hours, end):
         when = _parse_time(observations[0]["effectiveDateTime"])
-        if after is None or when > after:
+        if when > start_after:
             yield Step(when, observations)
 
 

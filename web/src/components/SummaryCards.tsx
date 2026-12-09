@@ -27,7 +27,7 @@ export function SummaryCards({ stats }: { stats: PatientStats }) {
         </span>
       </li>
       <li className="card stat-card">
-        <span className="stat-label">Latest data</span>
+        <span className="stat-label">Newest reading (data time)</span>
         <span className="stat-value stat-value-sm" data-testid="latest-data">
           {stats.latestDataTime ? formatTime(stats.latestDataTime) : "No readings yet"}
         </span>

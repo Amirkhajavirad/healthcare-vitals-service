@@ -16,7 +16,7 @@ export function formatShortTime(value: number): string {
   return date.toISOString().slice(5, 16).replace("T", " ");
 }
 
-/** Wall-clock time in UTC with seconds, e.g. "12:00:05 UTC" (for "Updated ..." labels). */
+/** Wall-clock time in UTC with seconds, e.g. "12:00:05 UTC" (for "Last fetched ..." labels). */
 export function formatClock(value: number): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) {

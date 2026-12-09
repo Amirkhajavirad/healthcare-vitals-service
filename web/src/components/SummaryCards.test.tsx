@@ -17,6 +17,8 @@ describe("SummaryCards", () => {
     expect(screen.getByTestId("count-unknown")).toHaveTextContent("1");
     expect(screen.getByTestId("open-alerts")).toHaveTextContent("3");
     expect(screen.getByTestId("latest-data")).toHaveTextContent("2026-12-01 12:00 UTC");
+    // the label says this is the time of the data, not when the page fetched it
+    expect(screen.getByText("Newest reading (data time)")).toBeInTheDocument();
   });
 
   it("labels each level with text, not only colour", () => {

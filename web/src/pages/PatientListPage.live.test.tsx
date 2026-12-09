@@ -54,7 +54,7 @@ describe("PatientListPage in live mode", () => {
     mockedList.mockResolvedValue(first);
     renderLivePage();
     await advance(0);
-    expect(screen.getByText("Updated 12:00:00 UTC")).toBeInTheDocument();
+    expect(screen.getByText("Last fetched 12:00:00 UTC")).toBeInTheDocument();
     await advance(60_000);
     expect(mockedList).toHaveBeenCalledTimes(1);
   });
@@ -69,7 +69,7 @@ describe("PatientListPage in live mode", () => {
 
     await advance(5000);
     expect(mockedList).toHaveBeenCalledTimes(3);
-    expect(screen.getByText("Updated 12:00:05 UTC")).toBeInTheDocument();
+    expect(screen.getByText("Last fetched 12:00:05 UTC")).toBeInTheDocument();
     expect(within(row("syn-004")).getByText("High")).toBeInTheDocument();
     expect(row("syn-004")).toHaveClass("row-changed");
     expect(within(row("syn-004")).getByText("updated")).toBeInTheDocument();
