@@ -97,3 +97,38 @@ test("acknowledging an alert is saved", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Alert history" })).toBeVisible();
   await expect(buttons).toHaveCount(open - 1);
 });
+
+test("on a phone the patient table scrolls sideways, says so, and can be scrolled by keyboard", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(patientRows(page)).toHaveCount(20);
+  const region = page.getByRole("region", { name: "Patient table" });
+  await expect(region).toHaveAttribute("tabindex", "0");
+  await expect(page.getByText("Scroll sideways to see all columns")).toBeVisible();
+
+  await region.focus();
+  await expect(region).toBeFocused();
+  await page.keyboard.press("End");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(() => region.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+});
+
+test("on a phone the header does not overflow: nav in one row, nothing clipped", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Main" });
+  const links = nav.getByRole("link");
+  const boxes = await Promise.all((await links.all()).map((link) => link.boundingBox()));
+  // Both links on one line, each one line high, inside the viewport.
+  expect(new Set(boxes.map((box) => Math.round(box!.y))).size).toBe(1);
+  for (const box of boxes) {
+    expect(box!.y).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+    expect(box!.height).toBeLessThan(48);
+  }
+  const brand = await page.getByRole("link", { name: /Healthcare Vitals/ }).boundingBox();
+  const theme = await page.getByRole("button", { name: /Switch to .* theme/ }).boundingBox();
+  expect(boxes[0]!.y).toBeGreaterThan(brand!.y + brand!.height - 1);
+  expect(theme!.y).toBeGreaterThan(boxes[0]!.y + boxes[0]!.height - 1);
+});

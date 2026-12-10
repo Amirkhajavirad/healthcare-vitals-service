@@ -85,7 +85,8 @@ Anything not marked ✅ does not exist yet.
   compared with the previous reading, and how much older the reading is than the patient's newest
   reading); the score breakdown; the alert history with an Acknowledge button.
 - A chart per vital with markers at the times alerts were triggered. The value ranges that score points
-  are shaded and labelled "+1", "+2", "+3", and listed as text under the chart; the bands come from
+  are shaded and labelled "+1", "+2", "+3" at the left edge (a band too thin on screen for a label is
+  only shaded), and all of them are listed as text under the chart; the bands come from
   `GET /scoring/config`. For blood pressure the text says the bands apply to the systolic value only.
   If that request fails, the charts are drawn without bands and a short note says so.
 - Every chart has a one-sentence text description and a "view data as a table" alternative.

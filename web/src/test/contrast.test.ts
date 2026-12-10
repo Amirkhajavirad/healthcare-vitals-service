@@ -34,7 +34,8 @@ const PAIRS: [string, string, number][] = [
     ["muted", bg, TEXT],
     ["accent-text", bg, TEXT],
   ]),
-  ["on-accent", "accent", TEXT],
+  ["on-accent", "accent", TEXT], // primary buttons; Live toggle and filter chips when pressed
+  ["on-accent", "accent-hover", TEXT], // Live toggle and filter chips when pressed AND hovered
   ["notice-fg", "notice-bg", TEXT],
   ["error-fg", "error-bg", TEXT],
   ["sidebar-text", "sidebar-bg", TEXT],

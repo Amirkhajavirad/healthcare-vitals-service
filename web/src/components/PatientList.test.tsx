@@ -58,3 +58,12 @@ describe("PatientList", () => {
     expect(screen.getByText("—")).toBeInTheDocument();
   });
 });
+
+describe("PatientList scroll container", () => {
+  it("is a named region, not a tab stop while it does not scroll (jsdom has no layout)", () => {
+    renderList();
+    const region = screen.getByRole("region", { name: "Patient table" });
+    expect(region).not.toHaveAttribute("tabindex");
+    expect(screen.queryByText(/Scroll sideways/)).not.toBeInTheDocument();
+  });
+});

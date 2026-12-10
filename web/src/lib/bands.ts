@@ -54,6 +54,16 @@ export interface VisibleBand {
   points: number;
 }
 
+/**
+ * Smallest share of the y-range a band must cover to carry its "+N" label on the chart. A thinner
+ * band (e.g. one clipped to a sliver at the chart edge) would stack its label on its neighbour's.
+ * It is still shaded and still listed in the text under the chart.
+ */
+export const MIN_LABEL_SHARE = 0.07;
+export function bandHasLabelRoom(band: VisibleBand, [low, high]: [number, number]): boolean {
+  return high > low && (band.y2 - band.y1) / (high - low) >= MIN_LABEL_SHARE;
+}
+
 /** Bands that score points, clipped to the visible y-range; bands outside it are left out. */
 export function visibleBands(bands: readonly ScoreBand[], [low, high]: [number, number]): VisibleBand[] {
   return bands

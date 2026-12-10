@@ -1,5 +1,5 @@
 import type { ScoringConfig } from "../api/types";
-import { BAND_MAX_OPACITY, bandOpacity, describeBand, describeBands, scoredPart, vitalForChart, visibleBands, yRange } from "./bands";
+import { BAND_MAX_OPACITY, bandHasLabelRoom, bandOpacity, describeBand, describeBands, scoredPart, vitalForChart, visibleBands, yRange } from "./bands";
 import { CHARTS } from "./fhir";
 
 // Made-up bands and codes' bands (NOT the real config) to prove nothing is hard-coded.
@@ -74,5 +74,16 @@ describe("yRange and visibleBands", () => {
     expect(bandOpacity(3)).toBeCloseTo(0.15);
     expect(bandOpacity(10)).toBe(BAND_MAX_OPACITY);
     expect(bandOpacity(-1)).toBe(0);
+  });
+});
+
+describe("bandHasLabelRoom", () => {
+  it("labels bands that cover enough of the y-range, not slivers at the edge", () => {
+    expect(bandHasLabelRoom({ y1: 35, y2: 36.1, points: 1 }, [35, 41])).toBe(true);
+    expect(bandHasLabelRoom({ y1: 35, y2: 35.1, points: 3 }, [35, 41])).toBe(false);
+  });
+
+  it("labels nothing on an empty range", () => {
+    expect(bandHasLabelRoom({ y1: 1, y2: 1, points: 1 }, [1, 1])).toBe(false);
   });
 });

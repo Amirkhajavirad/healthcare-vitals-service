@@ -12,7 +12,7 @@ import {
 } from "recharts";
 import type { Alert, ScoredVitalConfig } from "../api/types";
 import { alertMarkers, alertsByTime, type AlertMarker } from "../lib/alerts";
-import { bandLabel, bandOpacity, describeBands, visibleBands, yRange } from "../lib/bands";
+import { bandHasLabelRoom, bandLabel, bandOpacity, describeBands, visibleBands, yRange } from "../lib/bands";
 import type { ChartDefinition, ChartPoint } from "../lib/fhir";
 import { formatShortTime, formatTime } from "../lib/format";
 import { LEVEL_DISPLAY } from "../lib/levels";
@@ -142,7 +142,10 @@ export function VitalChart({
               tickLine={false}
             />
             <YAxis domain={range} width={48} axisLine={false} tickLine={false} />
-            {/* Score bands behind the data: a faint tint (stronger for more points) plus a "+N" label. */}
+            {/* Score bands behind the data: a faint tint (stronger for more points) plus a "+N" label.
+                The label sits at the left (the oldest readings; a deteriorating line usually ends inside
+                a band at the right) and has a halo (.band-label), so it stays readable where the line
+                crosses it. Bands too thin for a label are only tinted; all bands are listed as text. */}
             {shaded.map((band) => (
               <ReferenceArea
                 key={`${band.y1}-${band.y2}`}
@@ -151,7 +154,11 @@ export function VitalChart({
                 fill="var(--risk-medium)"
                 fillOpacity={bandOpacity(band.points)}
                 stroke="none"
-                label={{ value: bandLabel(band.points), position: "insideRight", fill: "var(--text)", fontSize: 10 }}
+                label={
+                  bandHasLabelRoom(band, range)
+                    ? { value: bandLabel(band.points), position: "insideLeft", fill: "var(--text)", fontSize: 11, className: "band-label" }
+                    : undefined
+                }
               />
             ))}
             <Tooltip
