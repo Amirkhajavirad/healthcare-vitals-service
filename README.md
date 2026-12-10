@@ -150,6 +150,11 @@ How it works:
   with a message if it is not.
 - Options: `--api-url` (default `http://localhost:8000`), `--patients`, `--seed`, `--hours` (all three
   must match the seed run), `--interval` seconds (default 3), `--steps` (default: run until Ctrl+C).
+- **Stopping it from outside:** killing the `docker compose exec ... app.simulate` command from another
+  process (for example `timeout`, or a script that ends) stops only the client, not the replay inside
+  the container, which keeps sending steps. In scripts, pass `--steps N` so it ends by itself. To stop
+  a replay that is still running, restart the API container: `docker compose restart api` (the data
+  is kept).
 - **The dashboard polls.** With Live updates on, the patient list and the patient page re-request their
   data every 5 seconds (the next request only starts after the previous one finished, and polling pauses
   while the browser tab is hidden). The top bar says "Live" or "Paused".
@@ -478,6 +483,9 @@ GitHub Actions (`.github/workflows/ci.yml`) runs four jobs:
   refuses to start otherwise. Only that one patient is checked.
 - On the blood-pressure chart the score-band shading spans the whole chart, behind the diastolic line
   too, although only systolic is scored (the text under the chart says so).
+- A replay started with `docker compose exec` keeps running in the container if only the `exec`
+  command is killed from outside (seen with `-T`, with SIGTERM and SIGINT); stop it with
+  `docker compose restart api`, or use `--steps` in scripts.
 - The e2e tests and the Lighthouse script wipe the stack's database (as does any seed with `--reset`).
 - Accessibility: automated axe scans (4 page/theme combinations) and the contrast test pass, but the
   pages have not been tested with a screen reader.
