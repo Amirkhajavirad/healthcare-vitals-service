@@ -3,6 +3,7 @@ import { acknowledgeAlert } from "../api/client";
 import type { Alert } from "../api/types";
 import { formatTime } from "../lib/format";
 import { RiskBadge } from "./RiskBadge";
+import { ScrollRegion } from "./ScrollRegion";
 
 interface Props {
   alerts: Alert[];
@@ -39,8 +40,8 @@ export function AlertHistory({ alerts, onChanged }: Props) {
         <p className="state">No alerts for this patient.</p>
       ) : (
         <div className="card table-card">
-        <div className="table-wrap">
-          <table>
+          <ScrollRegion label="Alert history table">
+          <table className="table-nowrap">
             <caption>Alerts, newest first</caption>
             <thead>
               <tr>
@@ -80,7 +81,7 @@ export function AlertHistory({ alerts, onChanged }: Props) {
               ))}
             </tbody>
           </table>
-        </div>
+          </ScrollRegion>
         </div>
       )}
     </section>

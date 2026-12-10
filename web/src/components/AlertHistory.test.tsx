@@ -71,3 +71,11 @@ describe("AlertHistory", () => {
     expect(screen.getByRole("button", { name: /acknowledge high alert 14/i })).toBeEnabled();
   });
 });
+
+describe("AlertHistory scroll container", () => {
+  it("is a named region around the table", () => {
+    render(<AlertHistory alerts={[openAlert]} onChanged={vi.fn()} />);
+    const region = screen.getByRole("region", { name: "Alert history table" });
+    expect(region).toContainElement(screen.getByRole("table", { name: "Alerts, newest first" }));
+  });
+});

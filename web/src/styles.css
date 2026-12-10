@@ -493,8 +493,9 @@ summary { cursor: pointer; color: var(--accent-text); font-weight: var(--weight-
   .chart-grid { grid-template-columns: 1fr; }
   .search input { min-width: 0; width: 100%; }
   .search { flex: 1 1 100%; }
-  /* Keep each patient on one line: the table scrolls sideways instead of squeezing dates onto 4 lines. */
-  .patient-table th, .patient-table td { white-space: nowrap; }
+  /* Patient and alert tables: one line per row; the table scrolls sideways (see ScrollRegion)
+     instead of squeezing dates onto 4 lines. */
+  .table-nowrap th, .table-nowrap td { white-space: nowrap; }
 }
 
 /* Phones: brand row, then the nav in one row, then the theme toggle. */

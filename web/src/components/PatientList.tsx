@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import type { PatientSummary } from "../api/types";
 import { formatTime } from "../lib/format";
 import { DEFAULT_SORT, describeSort, type SortKey, type SortState } from "../lib/patients";
 import { RiskBadge } from "./RiskBadge";
+import { ScrollRegion } from "./ScrollRegion";
 
 const COLUMNS: { key: SortKey; label: string }[] = [
   { key: "id", label: "Patient" },
@@ -42,43 +42,11 @@ function SortHeader({ column, sort, onSort }: { column: (typeof COLUMNS)[number]
   );
 }
 
-/** True while the element is wider inside than it is shown, i.e. it scrolls sideways. */
-function useScrollsSideways<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
-  const [scrolls, setScrolls] = useState(false);
-  useEffect(() => {
-    const element = ref.current;
-    if (!element || typeof ResizeObserver === "undefined") return;
-    const check = () => setScrolls(element.scrollWidth > element.clientWidth + 1);
-    const observer = new ResizeObserver(check);
-    observer.observe(element);
-    if (element.firstElementChild) observer.observe(element.firstElementChild);
-    check();
-    return () => observer.disconnect();
-  }, []);
-  return [ref, scrolls] as const;
-}
-
 export function PatientList({ patients, sort = DEFAULT_SORT, onSort, changedIds }: Props) {
-  const [wrapRef, scrolls] = useScrollsSideways<HTMLDivElement>();
   return (
     <div className="card table-card">
-      {scrolls && (
-        <p className="scroll-hint" id="patient-table-hint">
-          <span aria-hidden="true">↔</span> Scroll sideways to see all columns
-        </p>
-      )}
-      {/* When the table is wider than the screen, the wrapper scrolls; it is then focusable so
-          keyboard users can scroll it with the arrow keys. */}
-      <div
-        ref={wrapRef}
-        className={`table-wrap${scrolls ? " scrolls-x" : ""}`}
-        role="region"
-        aria-label="Patient table"
-        aria-describedby={scrolls ? "patient-table-hint" : undefined}
-        tabIndex={scrolls ? 0 : undefined}
-      >
-        <table className="patient-table">
+      <ScrollRegion label="Patient table">
+        <table className="table-nowrap">
           <caption>{describeSort(sort)}</caption>
           <thead>
             <tr>
@@ -117,7 +85,7 @@ export function PatientList({ patients, sort = DEFAULT_SORT, onSort, changedIds 
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
     </div>
   );
 }

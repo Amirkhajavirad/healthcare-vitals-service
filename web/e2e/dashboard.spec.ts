@@ -98,20 +98,71 @@ test("acknowledging an alert is saved", async ({ page }) => {
   await expect(buttons).toHaveCount(open - 1);
 });
 
+/**
+ * At phone width a wide table's scroll container is a focusable named region with a visible hint,
+ * rows stay on one line, arrow keys scroll it, and its focus outline is drawn inside the card
+ * (the card clips anything outside it).
+ */
+async function expectKeyboardScrollRegion(page: Page, name: string) {
+  const region = page.getByRole("region", { name });
+  await expect(region).toHaveAttribute("tabindex", "0");
+  const hintId = await region.getAttribute("aria-describedby");
+  await expect(page.locator(`[id="${hintId}"]`)).toHaveText("↔ Scroll sideways to see all columns");
+  await expect(page.locator(`[id="${hintId}"]`)).toBeVisible();
+
+  // One line per cell: a text node that wraps is laid out as more than one line box (client rect).
+  const wrapped = await region.locator("th, td").evaluateAll((cells) =>
+    cells.flatMap((cell) => {
+      const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+      const lines: string[] = [];
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (!node.textContent?.trim()) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        if (range.getClientRects().length > 1) lines.push(node.textContent.trim());
+      }
+      return lines;
+    }),
+  );
+  expect(wrapped, `wrapped cell text: ${wrapped.join(" | ")}`).toEqual([]);
+
+  await region.focus();
+  await expect(region).toBeFocused();
+  const outline = await region.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return { style: style.outlineStyle, width: parseFloat(style.outlineWidth), offset: parseFloat(style.outlineOffset) };
+  });
+  expect(outline.style).toBe("solid");
+  expect(outline.offset).toBeLessThanOrEqual(-outline.width); // fully inside the element
+
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(() => region.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+}
+
 test("on a phone the patient table scrolls sideways, says so, and can be scrolled by keyboard", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await expect(patientRows(page)).toHaveCount(20);
-  const region = page.getByRole("region", { name: "Patient table" });
-  await expect(region).toHaveAttribute("tabindex", "0");
-  await expect(page.getByText("Scroll sideways to see all columns")).toBeVisible();
+  await expectKeyboardScrollRegion(page, "Patient table");
+});
 
-  await region.focus();
-  await expect(region).toBeFocused();
-  await page.keyboard.press("End");
-  await page.keyboard.press("ArrowRight");
-  await page.keyboard.press("ArrowRight");
-  await expect.poll(() => region.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+test("on a phone the alert history table scrolls sideways, says so, and can be scrolled by keyboard", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/patients/${PATIENT}`);
+  await expect(page.getByRole("heading", { name: "Alert history" })).toBeVisible();
+  await expectKeyboardScrollRegion(page, "Alert history table");
+});
+
+test("on a wide screen the tables fit, so their regions are not extra tab stops", async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 800 });
+  await page.goto(`/patients/${PATIENT}`);
+  await expect(page.getByRole("heading", { name: "Alert history" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Alert history table" })).not.toHaveAttribute("tabindex");
+  await page.goto("/");
+  await expect(patientRows(page)).toHaveCount(20);
+  await expect(page.getByRole("region", { name: "Patient table" })).not.toHaveAttribute("tabindex");
 });
 
 test("on a phone the header does not overflow: nav in one row, nothing clipped", async ({ page }) => {
