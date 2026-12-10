@@ -11,5 +11,7 @@ coverage.xml
 htmlcov/
 node_modules/
 dist/
+playwright-report/
+test-results/
 .vscode/
 .idea/

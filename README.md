@@ -25,6 +25,8 @@ raises alerts, and exposes everything through a REST API and a React + TypeScrip
 | Dashboard redesign: design tokens, dark/light theme, summary cards, search/filter/sort, vital tiles, score gauge | ✅ built |
 | Score history endpoint and "Score over time" chart with threshold lines and alert markers | ✅ built |
 | Scoring-config endpoint and score-band shading on the vital charts | ✅ built |
+| Playwright end-to-end tests and axe scans against the compose stack (also in CI) | ✅ built |
+| Lighthouse script (on demand, not in CI) | ✅ built |
 | Live replay simulator (`python -m app.simulate`, posts through the HTTP API) | ✅ built |
 | Dashboard live mode (polls the API every 5 seconds) | ✅ built |
 | Demo seed (`--demo`) that leaves the deterioration for the live replay | ✅ built |
@@ -303,10 +305,57 @@ npm run build
 
 The API must be running (`docker compose up -d db api`) for `npm run dev` to show data.
 
+### End-to-end tests and accessibility scans (Playwright + axe)
+
+The tests in `web/e2e/` drive a real browser (Chromium) against the full docker compose stack.
+
+> **They wipe the stack's database.** Before the tests run, `web/e2e/global-setup.ts` waits for the
+> stack, then runs the demo seed (`--reset`) and replays its 12 held-back steps, so every run starts
+> from the same synthetic data with open Medium and High alerts. Run the demo commands again afterwards
+> if you want a fresh demo.
+
+```bash
+docker compose up -d --build              # repo root
+cd web
+npx playwright install chromium           # first time only
+npm run test:e2e                          # report: npx playwright show-report
+```
+
+What they cover (`web/e2e/dashboard.spec.ts`): the patient list loads and shows the synthetic-data
+notice; search and the level filter; a patient page shows the score ring, the vital tiles, the
+score-over-time chart and the vital charts with their score bands; the theme choice survives a reload;
+with **Live updates** on, the "Last fetched" time changes; acknowledging an alert is saved.
+
+`web/e2e/a11y.spec.ts` runs [axe](https://github.com/dequelabs/axe-core) (WCAG 2.0 and 2.1, levels A
+and AA) on the patient list and a patient page, in the dark and the light theme (4 scans), and fails on
+any violation. No rules are switched off. axe reports some items as "needs review" instead of pass or
+fail, mostly text inside the SVG charts and decorative symbols, whose background it cannot work out;
+those colours are covered by the contrast unit test instead. **Automated checks find only part of the
+accessibility problems a page can have**: they do not replace testing with a keyboard and a screen
+reader, which has not been done.
+
+The `e2e` job in `.github/workflows/ci.yml` builds and starts the stack, runs these tests, and uploads
+the Playwright report, the test results and the container logs when they fail.
+
+### Lighthouse (on demand)
+
+```bash
+docker compose up -d --build              # repo root
+cd web
+npm run lighthouse                        # also wipes and reseeds the database, like the e2e tests
+```
+
+`web/scripts/lighthouse.mjs` audits the patient list and one patient page with Lighthouse's mobile and
+desktop settings, 3 runs each (`LH_RUNS=5 npm run lighthouse` for more), and writes
+[`docs/benchmarks/lighthouse.md`](docs/benchmarks/lighthouse.md) (medians, date, tool versions, machine)
+and `docs/benchmarks/lighthouse.json` (every run). The results are not copied into this README: they
+depend on the machine and change from run to run. It is not part of CI for the same reason.
+
 ## Design decisions and trade-offs
 
 - **Dashboard talks to one origin.** In development Vite proxies `/api`; in Docker nginx does. No CORS
-  configuration is needed.
+  configuration is needed. nginx also gzips text responses and lets browsers cache the hashed files in
+  `/assets/` for a year, while `index.html` is always revalidated.
 - **Accessibility choices:** risk is always shown as text and a symbol as well as colour; a skip link,
   visible keyboard focus, table captions and header scopes, `aria-sort` on sortable columns, pressed state
   on filter chips; every chart has a one-sentence text description and a "view data as a table"

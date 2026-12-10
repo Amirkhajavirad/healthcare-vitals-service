@@ -12,6 +12,8 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     setupFiles: ["./src/test/setup.ts"],
+    // Only the unit/component tests; the Playwright tests in e2e/ run with `npm run test:e2e`.
+    include: ["src/**/*.test.{ts,tsx}"],
     // Let src/test/contrast.test.ts read the real stylesheet (CSS is stubbed out by default).
     css: { include: [/styles\.css/] },
   },

@@ -1,0 +1,688 @@
+{
+  "date": "2026-12-10T00:03:14.223Z",
+  "base_url": "http://localhost:3000",
+  "runs_per_case": 3,
+  "machine": {
+    "os": "Windows_NT 10.0.26200 (win32 x64)",
+    "cpu": "Intel(R) Core(TM) i7-10875H CPU @ 2.30GHz, 16 logical cores",
+    "ram_gb": 24,
+    "node": "v26.15.0",
+    "lighthouse": "13.8.0",
+    "playwright": "1.65.2",
+    "browser": "Chromium 159.0.8154.6 (Playwright build, headless)",
+    "docker_server": "29.8.2",
+    "note": "The stack (db, api, web) ran in Docker on this same machine; Lighthouse ran on the host."
+  },
+  "results": [
+    {
+      "page": "Patient list",
+      "path": "/",
+      "mode": "mobile",
+      "runs": [
+        {
+          "scores": {
+            "performance": 100,
+            "accessibility": 100,
+            "best-practices": 100,
+            "seo": 100
+          },
+          "metrics": {
+            "first-contentful-paint": 759.8009,
+            "largest-contentful-paint": 759.8009,
+            "total-blocking-time": 5.5,
+            "cumulative-layout-shift": 0,
+            "speed-index": 856.2819150665925
+          },
+          "failing": [
+            {
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "score": 0.5,
+              "display": "Est savings of 44 KiB"
+            },
+            {
+              "id": "bf-cache",
+              "title": "Page prevented back/forward cache restoration",
+              "score": 0,
+              "display": "2 failure reasons"
+            },
+            {
+              "id": "network-dependency-tree-insight",
+              "title": "Network dependency tree",
+              "score": 0,
+              "display": ""
+            },
+            {
+              "id": "render-blocking-insight",
+              "title": "Render-blocking requests",
+              "score": 0,
+              "display": "Est savings of 110 ms"
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "scores": {
+            "performance": 100,
+            "accessibility": 100,
+            "best-practices": 100,
+            "seo": 100
+          },
+          "metrics": {
+            "first-contentful-paint": 752.6038000000001,
+            "largest-contentful-paint": 752.6038000000001,
+            "total-blocking-time": 46.19810000000007,
+            "cumulative-layout-shift": 0.000706877354363091,
+            "speed-index": 752.6038000000001
+          },
+          "failing": [
+            {
+              "id": "max-potential-fid",
+              "title": "Max Potential First Input Delay",
+              "score": 0.75,
+              "display": "180 ms"
+            },
+            {
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "score": 0.5,
+              "display": "Est savings of 41 KiB"
+            },
+            {
+              "id": "bf-cache",
+              "title": "Page prevented back/forward cache restoration",
+              "score": 0,
+              "display": "2 failure reasons"
+            },
+            {
+              "id": "network-dependency-tree-insight",
+              "title": "Network dependency tree",
+              "score": 0,
+              "display": ""
+            },
+            {
+              "id": "render-blocking-insight",
+              "title": "Render-blocking requests",
+              "score": 0,
+              "display": "Est savings of 150 ms"
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "scores": {
+            "performance": 100,
+            "accessibility": 100,
+            "best-practices": 100,
+            "seo": 100
+          },
+          "metrics": {
+            "first-contentful-paint": 752.7599,
+            "largest-contentful-paint": 752.7599,
+            "total-blocking-time": 63.12004999999999,
+            "cumulative-layout-shift": 0.0006349713305634682,
+            "speed-index": 752.7599
+          },
+          "failing": [
+            {
+              "id": "max-potential-fid",
+              "title": "Max Potential First Input Delay",
+              "score": 0.7,
+              "display": "190 ms"
+            },
+            {
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "score": 0.5,
+              "display": "Est savings of 41 KiB"
+            },
+            {
+              "id": "bf-cache",
+              "title": "Page prevented back/forward cache restoration",
+              "score": 0,
+              "display": "2 failure reasons"
+            },
+            {
+              "id": "network-dependency-tree-insight",
+              "title": "Network dependency tree",
+              "score": 0,
+              "display": ""
+            },
+            {
+              "id": "render-blocking-insight",
+              "title": "Render-blocking requests",
+              "score": 0,
+              "display": "Est savings of 150 ms"
+            }
+          ],
+          "warnings": []
+        }
+      ],
+      "median": {
+        "scores": {
+          "performance": 100,
+          "accessibility": 100,
+          "best-practices": 100,
+          "seo": 100
+        },
+        "metrics": {
+          "first-contentful-paint": 752.7599,
+          "largest-contentful-paint": 752.7599,
+          "total-blocking-time": 46.19810000000007,
+          "cumulative-layout-shift": 0.0006349713305634682,
+          "speed-index": 752.7599
+        }
+      }
+    },
+    {
+      "page": "Patient list",
+      "path": "/",
+      "mode": "desktop",
+      "runs": [
+        {
+          "scores": {
+            "performance": 100,
+            "accessibility": 100,
+            "best-practices": 100,
+            "seo": 100
+          },
+          "metrics": {
+            "first-contentful-paint": 202.7654,
+            "largest-contentful-paint": 202.7654,
+            "total-blocking-time": 0,
+            "cumulative-layout-shift": 0.06003773089776144,
+            "speed-index": 204.80290079862723
+          },
+          "failing": [
+            {
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "score": 0.5,
+              "display": "Est savings of 41 KiB"
+            },
+            {
+              "id": "bf-cache",
+              "title": "Page prevented back/forward cache restoration",
+              "score": 0,
+              "display": "2 failure reasons"
+            },
+            {
+              "id": "network-dependency-tree-insight",
+              "title": "Network dependency tree",
+              "score": 0,
+              "display": ""
+            },
+            {
+              "id": "render-blocking-insight",
+              "title": "Render-blocking requests",
+              "score": 0.5,
+              "display": ""
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "scores": {
+            "performance": 100,
+            "accessibility": 100,
+            "best-practices": 100,
+            "seo": 100
+          },
+          "metrics": {
+            "first-contentful-paint": 202.7031,
+            "largest-contentful-paint": 202.7031,
+            "total-blocking-time": 0,
+            "cumulative-layout-shift": 0.059585388684586876,
+            "speed-index": 202.93691965839633
+          },
+          "failing": [
+            {
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "score": 0.5,
+              "display": "Est savings of 41 KiB"
+            },
+            {
+              "id": "bf-cache",
+              "title": "Page prevented back/forward cache restoration",
+              "score": 0,
+              "display": "2 failure reasons"
+            },
+            {
+              "id": "network-dependency-tree-insight",
+              "title": "Network dependency tree",
+              "score": 0,
+              "display": ""
+            },
+            {
+              "id": "render-blocking-insight",
+              "title": "Render-blocking requests",
+              "score": 0.5,
+              "display": ""
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "scores": {
+            "performance": 100,
+            "accessibility": 100,
+            "best-practices": 100,
+            "seo": 100
+          },
+          "metrics": {
+            "first-contentful-paint": 202.49599999999998,
+            "largest-contentful-paint": 202.49599999999998,
+            "total-blocking-time": 0,
+            "cumulative-layout-shift": 0.059585388684586876,
+            "speed-index": 204.11067371870053
+          },
+          "failing": [
+            {
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "score": 0.5,
+              "display": "Est savings of 41 KiB"
+            },
+            {
+              "id": "bf-cache",
+              "title": "Page prevented back/forward cache restoration",
+              "score": 0,
+              "display": "2 failure reasons"
+            },
+            {
+              "id": "network-dependency-tree-insight",
+              "title": "Network dependency tree",
+              "score": 0,
+              "display": ""
+            },
+            {
+              "id": "render-blocking-insight",
+              "title": "Render-blocking requests",
+              "score": 0.5,
+              "display": ""
+            }
+          ],
+          "warnings": []
+        }
+      ],
+      "median": {
+        "scores": {
+          "performance": 100,
+          "accessibility": 100,
+          "best-practices": 100,
+          "seo": 100
+        },
+        "metrics": {
+          "first-contentful-paint": 202.7031,
+          "largest-contentful-paint": 202.7031,
+          "total-blocking-time": 0,
+          "cumulative-layout-shift": 0.059585388684586876,
+          "speed-index": 204.11067371870053
+        }
+      }
+    },
+    {
+      "page": "Patient page (syn-004)",
+      "path": "/patients/syn-004",
+      "mode": "mobile",
+      "runs": [
+        {
+          "scores": {
+            "performance": 85,
+            "accessibility": 100,
+            "best-practices": 100,
+            "seo": 100
+          },
+          "metrics": {
+            "first-contentful-paint": 755.3906,
+            "largest-contentful-paint": 3433.9335499999997,
+            "total-blocking-time": 317,
+            "cumulative-layout-shift": 0.000706877354363091,
+            "speed-index": 1447.9218135135973
+          },
+          "failing": [
+            {
+              "id": "largest-contentful-paint",
+              "title": "Largest Contentful Paint",
+              "score": 0.66,
+              "display": "3.4 s"
+            },
+            {
+              "id": "total-blocking-time",
+              "title": "Total Blocking Time",
+              "score": 0.77,
+              "display": "320 ms"
+            },
+            {
+              "id": "max-potential-fid",
+              "title": "Max Potential First Input Delay",
+              "score": 0.33,
+              "display": "310 ms"
+            },
+            {
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "score": 0,
+              "display": "Est savings of 94 KiB"
+            },
+            {
+              "id": "bf-cache",
+              "title": "Page prevented back/forward cache restoration",
+              "score": 0,
+              "display": "2 failure reasons"
+            },
+            {
+              "id": "forced-reflow-insight",
+              "title": "Forced reflow",
+              "score": 0,
+              "display": ""
+            },
+            {
+              "id": "network-dependency-tree-insight",
+              "title": "Network dependency tree",
+              "score": 0,
+              "display": ""
+            },
+            {
+              "id": "render-blocking-insight",
+              "title": "Render-blocking requests",
+              "score": 0,
+              "display": "Est savings of 150 ms"
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "scores": {
+            "performance": 84,
+            "accessibility": 100,
+            "best-practices": 100,
+            "seo": 100
+          },
+          "metrics": {
+            "first-contentful-paint": 755.3902,
+            "largest-contentful-paint": 3416.9328499999997,
+            "total-blocking-time": 325.4999999999998,
+            "cumulative-layout-shift": 0.0006349713305634682,
+            "speed-index": 1544.6394808080431
+          },
+          "failing": [
+            {
+              "id": "largest-contentful-paint",
+              "title": "Largest Contentful Paint",
+              "score": 0.66,
+              "display": "3.4 s"
+            },
+            {
+              "id": "total-blocking-time",
+              "title": "Total Blocking Time",
+              "score": 0.76,
+              "display": "330 ms"
+            },
+            {
+              "id": "max-potential-fid",
+              "title": "Max Potential First Input Delay",
+              "score": 0.36,
+              "display": "300 ms"
+            },
+            {
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "score": 0,
+              "display": "Est savings of 94 KiB"
+            },
+            {
+              "id": "bf-cache",
+              "title": "Page prevented back/forward cache restoration",
+              "score": 0,
+              "display": "2 failure reasons"
+            },
+            {
+              "id": "network-dependency-tree-insight",
+              "title": "Network dependency tree",
+              "score": 0,
+              "display": ""
+            },
+            {
+              "id": "render-blocking-insight",
+              "title": "Render-blocking requests",
+              "score": 0,
+              "display": "Est savings of 150 ms"
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "scores": {
+            "performance": 88,
+            "accessibility": 100,
+            "best-practices": 100,
+            "seo": 100
+          },
+          "metrics": {
+            "first-contentful-paint": 754.8515,
+            "largest-contentful-paint": 3379.4901250000003,
+            "total-blocking-time": 236,
+            "cumulative-layout-shift": 0.000706877354363091,
+            "speed-index": 1429.5250092807332
+          },
+          "failing": [
+            {
+              "id": "largest-contentful-paint",
+              "title": "Largest Contentful Paint",
+              "score": 0.67,
+              "display": "3.4 s"
+            },
+            {
+              "id": "total-blocking-time",
+              "title": "Total Blocking Time",
+              "score": 0.86,
+              "display": "240 ms"
+            },
+            {
+              "id": "max-potential-fid",
+              "title": "Max Potential First Input Delay",
+              "score": 0.64,
+              "display": "210 ms"
+            },
+            {
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "score": 0,
+              "display": "Est savings of 94 KiB"
+            },
+            {
+              "id": "bf-cache",
+              "title": "Page prevented back/forward cache restoration",
+              "score": 0,
+              "display": "2 failure reasons"
+            },
+            {
+              "id": "network-dependency-tree-insight",
+              "title": "Network dependency tree",
+              "score": 0,
+              "display": ""
+            },
+            {
+              "id": "render-blocking-insight",
+              "title": "Render-blocking requests",
+              "score": 0,
+              "display": "Est savings of 150 ms"
+            }
+          ],
+          "warnings": []
+        }
+      ],
+      "median": {
+        "scores": {
+          "performance": 85,
+          "accessibility": 100,
+          "best-practices": 100,
+          "seo": 100
+        },
+        "metrics": {
+          "first-contentful-paint": 755.3902,
+          "largest-contentful-paint": 3416.9328499999997,
+          "total-blocking-time": 317,
+          "cumulative-layout-shift": 0.000706877354363091,
+          "speed-index": 1447.9218135135973
+        }
+      }
+    },
+    {
+      "page": "Patient page (syn-004)",
+      "path": "/patients/syn-004",
+      "mode": "desktop",
+      "runs": [
+        {
+          "scores": {
+            "performance": 98,
+            "accessibility": 100,
+            "best-practices": 100,
+            "seo": 100
+          },
+          "metrics": {
+            "first-contentful-paint": 206.93720000000002,
+            "largest-contentful-paint": 206.93720000000002,
+            "total-blocking-time": 4.5,
+            "cumulative-layout-shift": 0.08320422678983161,
+            "speed-index": 463.861931494664
+          },
+          "failing": [
+            {
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "score": 0.5,
+              "display": "Est savings of 94 KiB"
+            },
+            {
+              "id": "bf-cache",
+              "title": "Page prevented back/forward cache restoration",
+              "score": 0,
+              "display": "2 failure reasons"
+            },
+            {
+              "id": "network-dependency-tree-insight",
+              "title": "Network dependency tree",
+              "score": 0,
+              "display": ""
+            },
+            {
+              "id": "render-blocking-insight",
+              "title": "Render-blocking requests",
+              "score": 0.5,
+              "display": ""
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "scores": {
+            "performance": 100,
+            "accessibility": 100,
+            "best-practices": 100,
+            "seo": 100
+          },
+          "metrics": {
+            "first-contentful-paint": 206.44760000000002,
+            "largest-contentful-paint": 206.44760000000002,
+            "total-blocking-time": 32.5,
+            "cumulative-layout-shift": 0.038262114744768407,
+            "speed-index": 438.7221587666902
+          },
+          "failing": [
+            {
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "score": 0.5,
+              "display": "Est savings of 95 KiB"
+            },
+            {
+              "id": "bf-cache",
+              "title": "Page prevented back/forward cache restoration",
+              "score": 0,
+              "display": "2 failure reasons"
+            },
+            {
+              "id": "forced-reflow-insight",
+              "title": "Forced reflow",
+              "score": 0,
+              "display": ""
+            },
+            {
+              "id": "network-dependency-tree-insight",
+              "title": "Network dependency tree",
+              "score": 0,
+              "display": ""
+            },
+            {
+              "id": "render-blocking-insight",
+              "title": "Render-blocking requests",
+              "score": 0.5,
+              "display": ""
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "scores": {
+            "performance": 100,
+            "accessibility": 100,
+            "best-practices": 100,
+            "seo": 100
+          },
+          "metrics": {
+            "first-contentful-paint": 206.0347,
+            "largest-contentful-paint": 206.0347,
+            "total-blocking-time": 5,
+            "cumulative-layout-shift": 0.05736492141668856,
+            "speed-index": 454.70844346467965
+          },
+          "failing": [
+            {
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "score": 0.5,
+              "display": "Est savings of 94 KiB"
+            },
+            {
+              "id": "bf-cache",
+              "title": "Page prevented back/forward cache restoration",
+              "score": 0,
+              "display": "2 failure reasons"
+            },
+            {
+              "id": "network-dependency-tree-insight",
+              "title": "Network dependency tree",
+              "score": 0,
+              "display": ""
+            },
+            {
+              "id": "render-blocking-insight",
+              "title": "Render-blocking requests",
+              "score": 0.5,
+              "display": ""
+            }
+          ],
+          "warnings": []
+        }
+      ],
+      "median": {
+        "scores": {
+          "performance": 100,
+          "accessibility": 100,
+          "best-practices": 100,
+          "seo": 100
+        },
+        "metrics": {
+          "first-contentful-paint": 206.44760000000002,
+          "largest-contentful-paint": 206.44760000000002,
+          "total-blocking-time": 5,
+          "cumulative-layout-shift": 0.05736492141668856,
+          "speed-index": 454.70844346467965
+        }
+      }
+    }
+  ]
+}
