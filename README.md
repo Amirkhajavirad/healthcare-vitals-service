@@ -14,9 +14,7 @@ deterioration score, raises alerts, and serves a React + TypeScript dashboard th
 risk, score history and vital charts with the scoring bands drawn on them. A replay script can send the
 synthetic data step by step through the public API while the dashboard polls for changes.
 
-<!-- TODO (owner): add the screenshots and the demo GIF, then replace these two placeholder lines. -->
-![TODO: screenshot of the patient list](docs/patient-list.png)
-![TODO: demo GIF of the live replay](docs/live-demo.gif)
+![Live replay on the dashboard: a pre-generated synthetic trajectory is released step by step and alerts open as patients cross the score thresholds](docs/screenshots/demo.gif)
 
 ## Try it in 2 minutes
 
@@ -55,7 +53,6 @@ happening.
 | Live replay simulator and dashboard live mode (polling) with a demo seed | ✅ built |
 | Tests: pytest (real PostgreSQL), Vitest, Playwright end-to-end with axe scans; GitHub Actions CI | ✅ built |
 | Lighthouse script and ingest benchmark script (run on demand) | ✅ built |
-| Screenshots and demo GIF | ⏳ TODO |
 
 Anything not marked ✅ does not exist yet.
 
@@ -95,6 +92,38 @@ Anything not marked ✅ does not exist yet.
 - Dark theme by default, a light theme and a toggle (the first visit follows the operating system; the
   choice is saved). The Inter font is self-hosted (`@fontsource/inter`), not loaded from a CDN.
 - The patient page (with the chart library) is loaded only when a patient is opened (`React.lazy`).
+
+## Screenshots
+
+All screenshots show synthetic data only.
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/01-patient-list-dark.png" width="100%" alt="Patient list in the dark theme: summary cards per risk level, open alerts and newest data time, a stacked risk distribution bar, search and level filter chips, and the patient table sorted by risk with text-and-symbol risk badges">
+      <br><sub>Patient list (dark theme): summary cards, risk distribution, search, level filters and the table sorted by risk.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/04-patient-list-light.png" width="100%" alt="The same patient list in the light theme">
+      <br><sub>The same patient list in the light theme.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/02-patient-detail-dark-small.png" width="100%" alt="Top of a patient page: a score ring with the level badge, a score-over-time step chart with dashed Medium and High threshold lines, alert markers and a tooltip on one point, and the latest-vitals tiles with trend arrows">
+      <br><sub>Patient page, top: score ring, "Score over time" chart with threshold lines, alert markers and a tooltip, and the latest vitals. <a href="docs/screenshots/02-patient-detail-dark.png">Full page (long image)</a>.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/03-vital-chart-bands.png" width="100%" alt="Vital charts on a patient page: each chart has shaded score bands labelled +1, +2 and +3, alert markers, a text list of the bands and a link to view the data as a table; the blood pressure chart shows systolic and a dashed diastolic line">
+      <br><sub>Vital charts with shaded score bands, alert markers, the bands listed as text and a "view data as a table" link.</sub>
+    </td>
+  </tr>
+</table>
+
+<p>
+  <img src="docs/screenshots/05-mobile-width.png" width="320" alt="The patient list at mobile width: navigation, theme toggle, Live updates button and the synthetic-data notice stacked at the top, then the summary cards in two columns and the risk distribution">
+  <br><sub>Mobile width: the layout stacks and the synthetic-data notice stays visible.</sub>
+</p>
 
 ## Architecture
 
