@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-10T00:03:14.223Z",
+  "date": "2026-12-10T21:43:29.080Z",
   "base_url": "http://localhost:3000",
   "runs_per_case": 3,
   "machine": {
@@ -27,13 +27,19 @@
             "seo": 100
           },
           "metrics": {
-            "first-contentful-paint": 759.8009,
-            "largest-contentful-paint": 759.8009,
-            "total-blocking-time": 5.5,
+            "first-contentful-paint": 759.5663,
+            "largest-contentful-paint": 759.5663,
+            "total-blocking-time": 69.71685000000002,
             "cumulative-layout-shift": 0,
-            "speed-index": 856.2819150665925
+            "speed-index": 1198.1082515281291
           },
           "failing": [
+            {
+              "id": "max-potential-fid",
+              "title": "Max Potential First Input Delay",
+              "score": 0.66,
+              "display": "200 ms"
+            },
             {
               "id": "unused-javascript",
               "title": "Reduce unused JavaScript",
@@ -56,31 +62,31 @@
               "id": "render-blocking-insight",
               "title": "Render-blocking requests",
               "score": 0,
-              "display": "Est savings of 110 ms"
+              "display": "Est savings of 150 ms"
             }
           ],
           "warnings": []
         },
         {
           "scores": {
-            "performance": 100,
+            "performance": 99,
             "accessibility": 100,
             "best-practices": 100,
             "seo": 100
           },
           "metrics": {
-            "first-contentful-paint": 752.6038000000001,
-            "largest-contentful-paint": 752.6038000000001,
-            "total-blocking-time": 46.19810000000007,
-            "cumulative-layout-shift": 0.000706877354363091,
-            "speed-index": 752.6038000000001
+            "first-contentful-paint": 753.2465,
+            "largest-contentful-paint": 753.2465,
+            "total-blocking-time": 98.37675000000002,
+            "cumulative-layout-shift": 0.0003340044290475236,
+            "speed-index": 900.0317496016881
           },
           "failing": [
             {
               "id": "max-potential-fid",
               "title": "Max Potential First Input Delay",
-              "score": 0.75,
-              "display": "180 ms"
+              "score": 0.62,
+              "display": "210 ms"
             },
             {
               "id": "unused-javascript",
@@ -117,19 +123,13 @@
             "seo": 100
           },
           "metrics": {
-            "first-contentful-paint": 752.7599,
-            "largest-contentful-paint": 752.7599,
-            "total-blocking-time": 63.12004999999999,
-            "cumulative-layout-shift": 0.0006349713305634682,
-            "speed-index": 752.7599
+            "first-contentful-paint": 752.1528000000001,
+            "largest-contentful-paint": 752.1528000000001,
+            "total-blocking-time": 0,
+            "cumulative-layout-shift": 0.0003340044290475236,
+            "speed-index": 815.6543936700537
           },
           "failing": [
-            {
-              "id": "max-potential-fid",
-              "title": "Max Potential First Input Delay",
-              "score": 0.7,
-              "display": "190 ms"
-            },
             {
               "id": "unused-javascript",
               "title": "Reduce unused JavaScript",
@@ -166,11 +166,11 @@
           "seo": 100
         },
         "metrics": {
-          "first-contentful-paint": 752.7599,
-          "largest-contentful-paint": 752.7599,
-          "total-blocking-time": 46.19810000000007,
-          "cumulative-layout-shift": 0.0006349713305634682,
-          "speed-index": 752.7599
+          "first-contentful-paint": 753.2465,
+          "largest-contentful-paint": 753.2465,
+          "total-blocking-time": 69.71685000000002,
+          "cumulative-layout-shift": 0.0003340044290475236,
+          "speed-index": 900.0317496016881
         }
       }
     },
@@ -187,11 +187,11 @@
             "seo": 100
           },
           "metrics": {
-            "first-contentful-paint": 202.7654,
-            "largest-contentful-paint": 202.7654,
+            "first-contentful-paint": 325.9412,
+            "largest-contentful-paint": 325.9412,
             "total-blocking-time": 0,
-            "cumulative-layout-shift": 0.06003773089776144,
-            "speed-index": 204.80290079862723
+            "cumulative-layout-shift": 0.06004111454046639,
+            "speed-index": 325.9412
           },
           "failing": [
             {
@@ -229,11 +229,11 @@
             "seo": 100
           },
           "metrics": {
-            "first-contentful-paint": 202.7031,
-            "largest-contentful-paint": 202.7031,
+            "first-contentful-paint": 202.01119999999997,
+            "largest-contentful-paint": 202.01119999999997,
             "total-blocking-time": 0,
-            "cumulative-layout-shift": 0.059585388684586876,
-            "speed-index": 202.93691965839633
+            "cumulative-layout-shift": 0.05958702995943146,
+            "speed-index": 238.1377803000988
           },
           "failing": [
             {
@@ -271,11 +271,11 @@
             "seo": 100
           },
           "metrics": {
-            "first-contentful-paint": 202.49599999999998,
-            "largest-contentful-paint": 202.49599999999998,
+            "first-contentful-paint": 202.2328,
+            "largest-contentful-paint": 202.2328,
             "total-blocking-time": 0,
-            "cumulative-layout-shift": 0.059585388684586876,
-            "speed-index": 204.11067371870053
+            "cumulative-layout-shift": 0.06004111454046639,
+            "speed-index": 202.2328
           },
           "failing": [
             {
@@ -314,11 +314,11 @@
           "seo": 100
         },
         "metrics": {
-          "first-contentful-paint": 202.7031,
-          "largest-contentful-paint": 202.7031,
+          "first-contentful-paint": 202.2328,
+          "largest-contentful-paint": 202.2328,
           "total-blocking-time": 0,
-          "cumulative-layout-shift": 0.059585388684586876,
-          "speed-index": 204.11067371870053
+          "cumulative-layout-shift": 0.06004111454046639,
+          "speed-index": 238.1377803000988
         }
       }
     },
@@ -335,11 +335,11 @@
             "seo": 100
           },
           "metrics": {
-            "first-contentful-paint": 755.3906,
-            "largest-contentful-paint": 3433.9335499999997,
-            "total-blocking-time": 317,
-            "cumulative-layout-shift": 0.000706877354363091,
-            "speed-index": 1447.9218135135973
+            "first-contentful-paint": 754.0899999999999,
+            "largest-contentful-paint": 3411.1575000000003,
+            "total-blocking-time": 303.5,
+            "cumulative-layout-shift": 0.044528382119718754,
+            "speed-index": 1507.6778017548052
           },
           "failing": [
             {
@@ -351,82 +351,16 @@
             {
               "id": "total-blocking-time",
               "title": "Total Blocking Time",
-              "score": 0.77,
-              "display": "320 ms"
-            },
-            {
-              "id": "max-potential-fid",
-              "title": "Max Potential First Input Delay",
-              "score": 0.33,
-              "display": "310 ms"
-            },
-            {
-              "id": "unused-javascript",
-              "title": "Reduce unused JavaScript",
-              "score": 0,
-              "display": "Est savings of 94 KiB"
-            },
-            {
-              "id": "bf-cache",
-              "title": "Page prevented back/forward cache restoration",
-              "score": 0,
-              "display": "2 failure reasons"
-            },
-            {
-              "id": "forced-reflow-insight",
-              "title": "Forced reflow",
-              "score": 0,
-              "display": ""
-            },
-            {
-              "id": "network-dependency-tree-insight",
-              "title": "Network dependency tree",
-              "score": 0,
-              "display": ""
-            },
-            {
-              "id": "render-blocking-insight",
-              "title": "Render-blocking requests",
-              "score": 0,
-              "display": "Est savings of 150 ms"
-            }
-          ],
-          "warnings": []
-        },
-        {
-          "scores": {
-            "performance": 84,
-            "accessibility": 100,
-            "best-practices": 100,
-            "seo": 100
-          },
-          "metrics": {
-            "first-contentful-paint": 755.3902,
-            "largest-contentful-paint": 3416.9328499999997,
-            "total-blocking-time": 325.4999999999998,
-            "cumulative-layout-shift": 0.0006349713305634682,
-            "speed-index": 1544.6394808080431
-          },
-          "failing": [
-            {
-              "id": "largest-contentful-paint",
-              "title": "Largest Contentful Paint",
-              "score": 0.66,
-              "display": "3.4 s"
-            },
-            {
-              "id": "total-blocking-time",
-              "title": "Total Blocking Time",
-              "score": 0.76,
-              "display": "330 ms"
-            },
-            {
-              "id": "max-potential-fid",
-              "title": "Max Potential First Input Delay",
-              "score": 0.36,
+              "score": 0.78,
               "display": "300 ms"
             },
             {
+              "id": "max-potential-fid",
+              "title": "Max Potential First Input Delay",
+              "score": 0.44,
+              "display": "270 ms"
+            },
+            {
               "id": "unused-javascript",
               "title": "Reduce unused JavaScript",
               "score": 0,
@@ -455,36 +389,96 @@
         },
         {
           "scores": {
-            "performance": 88,
+            "performance": 87,
             "accessibility": 100,
             "best-practices": 100,
             "seo": 100
           },
           "metrics": {
-            "first-contentful-paint": 754.8515,
-            "largest-contentful-paint": 3379.4901250000003,
-            "total-blocking-time": 236,
-            "cumulative-layout-shift": 0.000706877354363091,
-            "speed-index": 1429.5250092807332
+            "first-contentful-paint": 756.2338,
+            "largest-contentful-paint": 3280.40915,
+            "total-blocking-time": 271.8831,
+            "cumulative-layout-shift": 0.0003340044290475236,
+            "speed-index": 1475.7082534977744
           },
           "failing": [
             {
               "id": "largest-contentful-paint",
               "title": "Largest Contentful Paint",
-              "score": 0.67,
+              "score": 0.7,
+              "display": "3.3 s"
+            },
+            {
+              "id": "total-blocking-time",
+              "title": "Total Blocking Time",
+              "score": 0.82,
+              "display": "270 ms"
+            },
+            {
+              "id": "max-potential-fid",
+              "title": "Max Potential First Input Delay",
+              "score": 0.57,
+              "display": "230 ms"
+            },
+            {
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "score": 0,
+              "display": "Est savings of 94 KiB"
+            },
+            {
+              "id": "bf-cache",
+              "title": "Page prevented back/forward cache restoration",
+              "score": 0,
+              "display": "2 failure reasons"
+            },
+            {
+              "id": "network-dependency-tree-insight",
+              "title": "Network dependency tree",
+              "score": 0,
+              "display": ""
+            },
+            {
+              "id": "render-blocking-insight",
+              "title": "Render-blocking requests",
+              "score": 0,
+              "display": "Est savings of 150 ms"
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "scores": {
+            "performance": 86,
+            "accessibility": 100,
+            "best-practices": 100,
+            "seo": 100
+          },
+          "metrics": {
+            "first-contentful-paint": 757.3290999999999,
+            "largest-contentful-paint": 3404.825925,
+            "total-blocking-time": 272,
+            "cumulative-layout-shift": 0.0003340044290475236,
+            "speed-index": 1504.3408162853643
+          },
+          "failing": [
+            {
+              "id": "largest-contentful-paint",
+              "title": "Largest Contentful Paint",
+              "score": 0.66,
               "display": "3.4 s"
             },
             {
               "id": "total-blocking-time",
               "title": "Total Blocking Time",
-              "score": 0.86,
-              "display": "240 ms"
+              "score": 0.82,
+              "display": "270 ms"
             },
             {
               "id": "max-potential-fid",
               "title": "Max Potential First Input Delay",
-              "score": 0.64,
-              "display": "210 ms"
+              "score": 0.5,
+              "display": "250 ms"
             },
             {
               "id": "unused-javascript",
@@ -516,17 +510,17 @@
       ],
       "median": {
         "scores": {
-          "performance": 85,
+          "performance": 86,
           "accessibility": 100,
           "best-practices": 100,
           "seo": 100
         },
         "metrics": {
-          "first-contentful-paint": 755.3902,
-          "largest-contentful-paint": 3416.9328499999997,
-          "total-blocking-time": 317,
-          "cumulative-layout-shift": 0.000706877354363091,
-          "speed-index": 1447.9218135135973
+          "first-contentful-paint": 756.2338,
+          "largest-contentful-paint": 3404.825925,
+          "total-blocking-time": 272,
+          "cumulative-layout-shift": 0.0003340044290475236,
+          "speed-index": 1504.3408162853643
         }
       }
     },
@@ -537,59 +531,17 @@
       "runs": [
         {
           "scores": {
-            "performance": 98,
-            "accessibility": 100,
-            "best-practices": 100,
-            "seo": 100
-          },
-          "metrics": {
-            "first-contentful-paint": 206.93720000000002,
-            "largest-contentful-paint": 206.93720000000002,
-            "total-blocking-time": 4.5,
-            "cumulative-layout-shift": 0.08320422678983161,
-            "speed-index": 463.861931494664
-          },
-          "failing": [
-            {
-              "id": "unused-javascript",
-              "title": "Reduce unused JavaScript",
-              "score": 0.5,
-              "display": "Est savings of 94 KiB"
-            },
-            {
-              "id": "bf-cache",
-              "title": "Page prevented back/forward cache restoration",
-              "score": 0,
-              "display": "2 failure reasons"
-            },
-            {
-              "id": "network-dependency-tree-insight",
-              "title": "Network dependency tree",
-              "score": 0,
-              "display": ""
-            },
-            {
-              "id": "render-blocking-insight",
-              "title": "Render-blocking requests",
-              "score": 0.5,
-              "display": ""
-            }
-          ],
-          "warnings": []
-        },
-        {
-          "scores": {
             "performance": 100,
             "accessibility": 100,
             "best-practices": 100,
             "seo": 100
           },
           "metrics": {
-            "first-contentful-paint": 206.44760000000002,
-            "largest-contentful-paint": 206.44760000000002,
-            "total-blocking-time": 32.5,
+            "first-contentful-paint": 207.6286,
+            "largest-contentful-paint": 207.6286,
+            "total-blocking-time": 37.5,
             "cumulative-layout-shift": 0.038262114744768407,
-            "speed-index": 438.7221587666902
+            "speed-index": 485.346290864808
           },
           "failing": [
             {
@@ -633,11 +585,53 @@
             "seo": 100
           },
           "metrics": {
-            "first-contentful-paint": 206.0347,
-            "largest-contentful-paint": 206.0347,
-            "total-blocking-time": 5,
-            "cumulative-layout-shift": 0.05736492141668856,
-            "speed-index": 454.70844346467965
+            "first-contentful-paint": 208.8843,
+            "largest-contentful-paint": 208.8843,
+            "total-blocking-time": 6,
+            "cumulative-layout-shift": 0.05781726362986312,
+            "speed-index": 486.1426586449196
+          },
+          "failing": [
+            {
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "score": 0.5,
+              "display": "Est savings of 94 KiB"
+            },
+            {
+              "id": "bf-cache",
+              "title": "Page prevented back/forward cache restoration",
+              "score": 0,
+              "display": "2 failure reasons"
+            },
+            {
+              "id": "network-dependency-tree-insight",
+              "title": "Network dependency tree",
+              "score": 0,
+              "display": ""
+            },
+            {
+              "id": "render-blocking-insight",
+              "title": "Render-blocking requests",
+              "score": 0.5,
+              "display": ""
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "scores": {
+            "performance": 100,
+            "accessibility": 100,
+            "best-practices": 100,
+            "seo": 100
+          },
+          "metrics": {
+            "first-contentful-paint": 204.8797,
+            "largest-contentful-paint": 204.8797,
+            "total-blocking-time": 6.5,
+            "cumulative-layout-shift": 0.05781726362986312,
+            "speed-index": 496.33256695800276
           },
           "failing": [
             {
@@ -676,11 +670,11 @@
           "seo": 100
         },
         "metrics": {
-          "first-contentful-paint": 206.44760000000002,
-          "largest-contentful-paint": 206.44760000000002,
-          "total-blocking-time": 5,
-          "cumulative-layout-shift": 0.05736492141668856,
-          "speed-index": 454.70844346467965
+          "first-contentful-paint": 207.6286,
+          "largest-contentful-paint": 207.6286,
+          "total-blocking-time": 6.5,
+          "cumulative-layout-shift": 0.05781726362986312,
+          "speed-index": 486.1426586449196
         }
       }
     }
